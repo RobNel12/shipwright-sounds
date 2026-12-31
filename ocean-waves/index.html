@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shipwright — Procedural Ocean &amp; Wave Sound Generator</title>
+  <style>
+    :root {
+      --bg-abyss: #090e14;
+      --bg-slate: #101720;
+      --bg-panel: #151f2b;
+      --bg-card: #111923;
+      --border-slate: #263547;
+      --border-brass: #524228;
+      --brass: #c89b3c;
+      --brass-bright: #e5be67;
+      --seafoam: #68b0ab;
+      --crimson: #c44d44;
+      --text-main: #e6e2d8;
+      --text-muted: #8e9baa;
+      --font-serif: Georgia, "Times New Roman", Garamond, serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-abyss);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(104, 176, 171, 0.08), transparent 40%),
+        radial-gradient(circle at 85% 90%, rgba(200, 155, 60, 0.07), transparent 45%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      padding: 14px;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Panels */
+    .panel {
+      background: linear-gradient(180deg, rgba(22, 32, 44, 0.96) 0%, rgba(14, 21, 29, 0.98) 100%);
+      border: 1px solid var(--border-slate);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: inset 0 1px 0 rgba(229, 190, 103, 0.08), 0 8px 24px rgba(0, 0, 0, 0.48);
+    }
+
+    .panel-title {
+      font-family: var(--font-serif);
+      font-size: 0.85rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--brass-bright);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-subtitle {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-color: var(--border-brass);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #1b2735, #0e151e);
+      border: 1px solid var(--brass);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 0 10px rgba(200, 155, 60, 0.15);
+    }
+
+    .brand h1 {
+      font-family: var(--font-serif);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.02em;
+    }
+
+    .brand h1 span {
+      color: var(--brass-bright);
+      font-weight: 400;
+    }
+
+    .brand p {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .master-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Buttons */
+    button {
+      font-family: var(--font-sans);
+      cursor: pointer;
+      border: none;
+      outline: none;
+      transition: all 0.15s ease;
+    }
+
+    .btn-engage {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 18px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: linear-gradient(180deg, #d6a947 0%, #9b7322 100%);
+      color: #101419;
+      border: 1px solid #f2d58b;
+      box-shadow: 0 4px 14px rgba(200, 155, 60, 0.28);
+    }
+
+    .btn-engage:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-engage.active {
+      background: linear-gradient(180deg, #274c4a 0%, #173030 100%);
+      color: #d7f5f2;
+      border-color: var(--seafoam);
+      box-shadow: 0 0 16px rgba(104, 176, 171, 0.3);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #101419;
+    }
+
+    .btn-engage.active .status-dot {
+      background: #6ef2e6;
+      box-shadow: 0 0 8px #6ef2e6;
+    }
+
+    .btn-brass {
+      background: linear-gradient(180deg, #1b2633 0%, #121a24 100%);
+      border: 1px solid #35475c;
+      color: var(--text-main);
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .btn-brass:hover {
+      border-color: var(--brass-bright);
+      color: #fff;
+    }
+
+    .btn-brass.active {
+      background: linear-gradient(180deg, rgba(200, 155, 60, 0.26) 0%, rgba(138, 102, 28, 0.18) 100%);
+      border-color: var(--brass-bright);
+      color: var(--brass-bright);
+      box-shadow: inset 0 0 10px rgba(229, 190, 103, 0.14);
+    }
+
+    .btn-event {
+      background: linear-gradient(180deg, #2c1c20 0%, #1c1215 100%);
+      border: 1px solid #6b3432;
+      color: #f4d6d2;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: left;
+    }
+
+    .btn-event:hover {
+      border-color: #e66b60;
+      background: linear-gradient(180deg, #3c2227 0%, #241518 100%);
+      box-shadow: 0 0 12px rgba(196, 77, 68, 0.3);
+    }
+
+    .btn-event small {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: #c99c97;
+      font-weight: 400;
+      margin-top: 2px;
+    }
+
+    /* Master Volume Box */
+    .vol-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-slate);
+      border-radius: 8px;
+      padding: 7px 11px;
+    }
+
+    .vol-box label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .vol-box span {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--brass-bright);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    /* Main Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 980px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Canvases */
+    .ocean-wrap {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-slate);
+      background: #070d14;
+    }
+
+    .spectrum-wrap {
+      position: relative;
+      width: 100%;
+      height: 135px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-slate);
+      background: #080d13;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .telemetry-hud {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      background: rgba(9, 14, 20, 0.76);
+      border: 1px solid rgba(200, 155, 60, 0.35);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-main);
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-pill strong {
+      color: var(--brass-bright);
+    }
+
+    .event-badge {
+      display: none;
+      background: rgba(196, 77, 68, 0.88);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      letter-spacing: 0.06em;
+    }
+
+    .event-badge.show {
+      display: inline-block;
+    }
+
+    /* Preset & Perspective Grids */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .preset-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .preset-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      text-align: left;
+    }
+
+    .preset-btn small {
+      font-family: var(--font-mono);
+      font-size: 0.63rem;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .preset-btn.active small {
+      color: #e6d1a1;
+    }
+
+    .event-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .event-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .perspective-group {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border-slate);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .perspective-group button {
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .perspective-group button.active {
+      background: rgba(200, 155, 60, 0.22);
+      color: var(--brass-bright);
+      border: 1px solid rgba(200, 155, 60, 0.5);
+    }
+
+    /* Sliders */
+    .slider-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.8rem;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--brass-bright);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #1d2836;
+      border-radius: 999px;
+      border: 1px solid #2e3f54;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f2d58b, #a87b24);
+      border: 1px solid #1e160a;
+      cursor: pointer;
+      box-shadow: 0 0 6px rgba(200, 155, 60, 0.45);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f2d58b, #a87b24);
+      border: 1px solid #1e160a;
+      cursor: pointer;
+    }
+
+    /* 5-Layer Mixer */
+    .layer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .layer-card {
+      background: var(--bg-card);
+      border: 1px solid #223040;
+      border-radius: 9px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .layer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .layer-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #273647;
+      flex-shrink: 0;
+      transition: background 0.08s linear, box-shadow 0.08s linear;
+    }
+
+    .layer-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .layer-desc {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .btn-mute {
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      background: #1b2633;
+      border: 1px solid #35475c;
+      color: var(--seafoam);
+    }
+
+    .btn-mute.muted {
+      background: #351b1e;
+      border-color: var(--crimson);
+      color: #f0b6b0;
+    }
+
+    .layer-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .layer-vol-val {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--brass-bright);
+      min-width: 32px;
+      text-align: right;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 4px;
+      background: #1a2430;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3c7d78, #68b0ab, #e5be67);
+      transition: width 0.06s linear;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header -->
+    <header class="panel header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e5be67" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12c2.2-2.6 4.8-2.6 7 0s4.8 2.6 7 0 4.8-2.6 6 0" />
+            <path d="M2 17c2.2-2.2 4.8-2.2 7 0s4.8 2.2 7 0 4.8-2.2 6 0" opacity="0.65" />
+            <path d="M2 7c2.2-2.2 4.8-2.2 7 0s4.8 2.2 7 0 4.8-2.2 6 0" opacity="0.45" />
+          </svg>
+        </div>
+        <div>
+          <h1>Shipwright <span>— Procedural Ocean &amp; Wave Sound Generator</span></h1>
+          <p>100% PROCEDURAL WEB AUDIO API &bull; GERSTNER SWELL TELEMETRY &bull; ZERO EXTERNAL ASSETS</p>
+        </div>
+      </div>
+
+      <div class="master-controls">
+        <button id="btnEngage" class="btn-engage">
+          <span class="status-dot"></span>
+          <span id="engageText">Engage Ocean Audio</span>
+        </button>
+
+        <div class="perspective-group" role="group" aria-label="Acoustic Perspective">
+          <button data-persp="waterline" class="active">Waterline</button>
+          <button data-persp="quarterdeck">Quarterdeck</button>
+          <button data-persp="shore">Coastal Shore</button>
+        </div>
+
+        <div class="vol-box">
+          <label for="masterVol">Master</label>
+          <input id="masterVol" type="range" min="0" max="100" value="80" style="width: 82px;" />
+          <span id="masterVolVal">80%</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Grid -->
+    <div class="main-grid">
+      <!-- Left Column: Visualizers, Presets, Events -->
+      <div class="col">
+        <!-- Live Ocean Canvas -->
+        <section class="panel">
+          <div class="panel-title">
+            <span>Live Ocean Surface &amp; Swell Telemetry</span>
+            <span class="panel-subtitle">GERSTNER MULTI-LAYER PROFILE &bull; 60 FPS</span>
+          </div>
+          <div class="ocean-wrap">
+            <canvas id="oceanCanvas"></canvas>
+            <div class="telemetry-hud">
+              <div class="hud-group">
+                <div class="hud-pill">Hs: <strong id="hudHs">2.4 m</strong></div>
+                <div class="hud-pill">Tp: <strong id="hudTp">9.0 s</strong></div>
+                <div class="hud-pill">Wind: <strong id="hudWind">18 kts</strong></div>
+                <div class="hud-pill">Beaufort: <strong id="hudBeaufort">Force 5</strong></div>
+              </div>
+              <div id="eventBadge" class="event-badge">ROGUE WAVE</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Real-Time Audio Spectrum / Waveform -->
+        <section class="panel">
+          <div class="panel-title">
+            <span>Real-Time Audio Spectrum &amp; Waveform</span>
+            <span class="panel-subtitle">LIVE ANALYSERNODE (30 Hz – 14 kHz)</span>
+          </div>
+          <div class="spectrum-wrap">
+            <canvas id="spectrumCanvas"></canvas>
+          </div>
+        </section>
+
+        <!-- Sea State Presets -->
+        <section class="panel">
+          <div class="panel-title">
+            <span>Sea State Presets</span>
+            <span class="panel-subtitle">BEAUFORT SCALE CONFIGURATIONS</span>
+          </div>
+          <div id="presetGrid" class="preset-grid"></div>
+        </section>
+
+        <!-- One-Shot Event Triggers -->
+        <section class="panel">
+          <div class="panel-title">
+            <span>One-Shot Nautical Event Triggers</span>
+            <span class="panel-subtitle">MULTI-STAGE PROCEDURAL IMPACTS</span>
+          </div>
+          <div class="event-grid">
+            <button id="evtRogue" class="btn-event">
+              Rogue Wave Crash
+              <small>Sub-bass impact + wall-of-water wash</small>
+            </button>
+            <button id="evtBow" class="btn-event">
+              Heavy Bow Splash
+              <small>Hull slap + high-pressure spray burst</small>
+            </button>
+            <button id="evtSquall" class="btn-event">
+              Sudden Squall Gust
+              <small>Howling shear + driving mist surge</small>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Physics Sliders & 5-Layer Mixer -->
+      <div class="col">
+        <!-- Physics & Sculpture Sliders -->
+        <section class="panel">
+          <div class="panel-title">
+            <span>Ocean Physics &amp; Sculpture</span>
+            <span class="panel-subtitle">REAL-TIME DSP MODULATION</span>
+          </div>
+          <div class="slider-list">
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="slHeight">Wave Height (Significant Hs)</label>
+                <span id="valHeight" class="slider-val">2.4 m</span>
+              </div>
+              <input id="slHeight" type="range" min="0.2" max="12.0" step="0.1" value="2.4" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="slPeriod">Swell Period (Tp)</label>
+                <span id="valPeriod" class="slider-val">9.0 s</span>
+              </div>
+              <input id="slPeriod" type="range" min="4.0" max="16.0" step="0.1" value="9.0" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="slWind">Wind Speed</label>
+                <span id="valWind" class="slider-val">18 kts</span>
+              </div>
+              <input id="slWind" type="range" min="0" max="65" step="1" value="18" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="slChop">Chop / Irregularity</label>
+                <span id="valChop" class="slider-val">35%</span>
+              </div>
+              <input id="slChop" type="range" min="0" max="100" step="1" value="35" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="slWidth">Stereo Width</label>
+                <span id="valWidth" class="slider-val">80%</span>
+              </div>
+              <input id="slWidth" type="range" min="0" max="100" step="1" value="80" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 5 Independently Mixable Procedural Ocean Layers -->
+        <section class="panel" style="flex: 1;">
+          <div class="panel-title">
+            <span>5-Layer Procedural Ocean Mixer</span>
+            <span class="panel-subtitle">INDEPENDENT GAIN, MUTE &amp; ACTIVITY</span>
+          </div>
+          <div id="layerList" class="layer-list"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * SHIPWRIGHT — PROCEDURAL OCEAN & WAVE SOUND GENERATOR
+     * 100% Procedural Web Audio API + 60fps Gerstner Ocean & Spectrum Visualizers
+     * ============================================================================
+     */
+
+    // ----------------------------------------------------------------------------
+    // 1. PRESETS & LAYER DEFINITIONS
+    // ----------------------------------------------------------------------------
+    const PRESETS = [
+      {
+        id: 'doldrums',
+        name: 'Doldrums',
+        sub: 'Dead Calm',
+        height: 0.4, period: 11.5, wind: 3, chop: 8, width: 70, persp: 'waterline',
+        layers: { swell: 0.45, crests: 0.08, bow: 0.35, surf: 0.0, wind: 0.12 }
+      },
+      {
+        id: 'trades',
+        name: 'Trade Winds',
+        sub: 'Open Sea',
+        height: 2.4, period: 9.0, wind: 18, chop: 35, width: 80, persp: 'waterline',
+        layers: { swell: 0.72, crests: 0.62, bow: 0.65, surf: 0.0, wind: 0.45 }
+      },
+      {
+        id: 'anchorage',
+        name: 'Coastal Anchorage',
+        sub: 'Shore Surf',
+        height: 1.5, period: 10.2, wind: 11, chop: 22, width: 85, persp: 'shore',
+        layers: { swell: 0.60, crests: 0.45, bow: 0.25, surf: 0.88, wind: 0.30 }
+      },
+      {
+        id: 'gale',
+        name: 'Fresh Gale',
+        sub: 'Heavy Swell',
+        height: 5.8, period: 11.0, wind: 38, chop: 68, width: 90, persp: 'quarterdeck',
+        layers: { swell: 0.88, crests: 0.85, bow: 0.78, surf: 0.0, wind: 0.78 }
+      },
+      {
+        id: 'storm',
+        name: 'North Atlantic',
+        sub: 'Full Storm',
+        height: 10.4, period: 13.5, wind: 58, chop: 92, width: 100, persp: 'quarterdeck',
+        layers: { swell: 1.00, crests: 0.98, bow: 0.85, surf: 0.0, wind: 0.96 }
+      }
+    ];
+
+    const LAYERS = [
+      { id: 'swell',  name: 'Deep Ocean Swell',         desc: '35–140 Hz dual-LFO brown noise heave' },
+      { id: 'crests', name: 'Breaking Crests & Whitecaps', desc: 'Stereo L/R resonant pink/white crest surges' },
+      { id: 'bow',    name: 'Bow Wake & Hull Lapping',  desc: '250–1800 Hz wake wash + close water slaps' },
+      { id: 'surf',   name: 'Shoreline Surf & Backwash', desc: 'Plunging thump, foam rush & fizzing undertow' },
+      { id: 'wind',   name: 'Wind Shear & Sea Spray',   desc: 'High-frequency mist & gusting crest shear' }
+    ];
+
+    // ----------------------------------------------------------------------------
+    // 2. APPLICATION STATE
+    // ----------------------------------------------------------------------------
+    const state = {
+      running: false,
+      masterVol: 0.80,
+      perspective: 'waterline', // waterline | quarterdeck | shore
+      activePreset: 'trades',
+
+      // Physics
+      height: 2.4,    // meters (0.2 - 12.0)
+      period: 9.0,    // seconds (4.0 - 16.0)
+      wind: 18,       // knots (0 - 65)
+      chop: 35,       // % (0 - 100)
+      width: 80,      // % (0 - 100)
+
+      // Layer mixer
+      vol:   { swell: 0.72, crests: 0.62, bow: 0.65, surf: 0.0, wind: 0.45 },
+      muted: { swell: false, crests: false, bow: false, surf: false, wind: false },
+      act:   { swell: 0, crests: 0, bow: 0, surf: 0, wind: 0 },
+
+      // Dynamic simulation phases
+      time: 0,
+      swellPhaseA: 0,
+      swellPhaseB: 1.7,
+      surfPhase: 0,
+      gustPhase: 0,
+      rogueImpulse: 0,   // visual & audio boost
+      squallImpulse: 0,  // visual & audio wind boost
+      bowImpulse: 0,     // visual spray boost
+      eventLabel: '',
+      eventTimer: 0
+    };
+
+    // ----------------------------------------------------------------------------
+    // 3. WEB AUDIO API ENGINE
+    // ----------------------------------------------------------------------------
+    const audio = {
+      ctx: null,
+      buffers: { white: null, pink: null, brown: null },
+      masterGain: null,
+      compressor: null,
+      analyser: null,
+      perspLow: null,
+      perspHigh: null,
+      // Continuous nodes
+      swell: null,
+      crestBedL: null,
+      crestBedR: null,
+      bowBed: null,
+      windBed: null,
+      // Timers for probabilistic / cyclic events
+      nextCrestL: 0,
+      nextCrestR: 0,
+      nextLap: 0,
+      nextSurf: 0
+    };
+
+    // Generate seamless stereo noise buffers (6 seconds with 0.25s edge crossfade)
+    function createSeamlessNoiseBuffer(ctx, type, seconds = 6.0) {
+      const sr = ctx.sampleRate;
+      const len = Math.floor(sr * seconds);
+      const fadeLen = Math.floor(sr * 0.25);
+      const buf = ctx.createBuffer(2, len, sr);
+
+      for (let ch = 0; ch < 2; ch++) {
+        const raw = new Float32Array(len + fadeLen);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        let lastBrown = 0;
+
+        for (let i = 0; i < raw.length; i++) {
+          const w = Math.random() * 2 - 1;
+          if (type === 'white') {
+            raw[i] = w * 0.65;
+          } else if (type === 'pink') {
+            b0 = 0.99886 * b0 + w * 0.0555179;
+            b1 = 0.99332 * b1 + w * 0.0750759;
+            b2 = 0.96900 * b2 + w * 0.1538520;
+            b3 = 0.86650 * b3 + w * 0.3104856;
+            b4 = 0.55000 * b4 + w * 0.5329522;
+            b5 = -0.7616 * b5 - w * 0.0168980;
+            raw[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.12;
+            b6 = w * 0.115926;
+          } else {
+            // Brown noise
+            lastBrown = (lastBrown + 0.022 * w) / 1.022;
+            raw[i] = lastBrown * 3.2;
+          }
+        }
+
+        // Crossfade tail into head for click-free looping
+        const out = buf.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          if (i < fadeLen) {
+            const t = i / fadeLen;
+            out[i] = raw[i] * t + raw[len + i] * (1 - t);
+          } else {
+            out[i] = raw[i];
+          }
+        }
+      }
+      return buf;
+    }
+
+    function createLoopSource(ctx, buffer) {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      src.start();
+      return src;
+    }
+
+    function initAudio() {
+      if (audio.ctx) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      audio.ctx = ctx;
+
+      audio.buffers.white = createSeamlessNoiseBuffer(ctx, 'white', 6.0);
+      audio.buffers.pink  = createSeamlessNoiseBuffer(ctx, 'pink',  6.0);
+      audio.buffers.brown = createSeamlessNoiseBuffer(ctx, 'brown', 6.0);
+
+      // Perspective EQ -> Compressor -> Master Gain -> Analyser -> Destination
+      audio.perspLow = ctx.createBiquadFilter();
+      audio.perspLow.type = 'lowshelf';
+      audio.perspLow.frequency.value = 160;
+
+      audio.perspHigh = ctx.createBiquadFilter();
+      audio.perspHigh.type = 'highshelf';
+      audio.perspHigh.frequency.value = 2600;
+
+      audio.compressor = ctx.createDynamicsCompressor();
+      audio.compressor.threshold.value = -12;
+      audio.compressor.knee.value = 20;
+      audio.compressor.ratio.value = 5;
+      audio.compressor.attack.value = 0.008;
+      audio.compressor.release.value = 0.22;
+
+      audio.masterGain = ctx.createGain();
+      audio.masterGain.gain.value = state.masterVol;
+
+      audio.analyser = ctx.createAnalyser();
+      audio.analyser.fftSize = 2048;
+      audio.analyser.smoothingTimeConstant = 0.8;
+
+      audio.perspLow.connect(audio.perspHigh);
+      audio.perspHigh.connect(audio.compressor);
+      audio.compressor.connect(audio.masterGain);
+      audio.masterGain.connect(audio.analyser);
+      audio.analyser.connect(ctx.destination);
+
+      // 1. Deep Ocean Swell (Lowpass brown noise 35-140 Hz)
+      const swellSrc = createLoopSource(ctx, audio.buffers.brown);
+      const swellLP = ctx.createBiquadFilter();
+      swellLP.type = 'lowpass';
+      swellLP.frequency.value = 85;
+      swellLP.Q.value = 1.1;
+      const swellGain = ctx.createGain();
+      swellGain.gain.value = 0.0001;
+      swellSrc.connect(swellLP);
+      swellLP.connect(swellGain);
+      swellGain.connect(audio.perspLow);
+      audio.swell = { lp: swellLP, gain: swellGain };
+
+      // 2. Breaking Crests Continuous Stereo Bed (L & R offset)
+      function makeCrestBed(panSign) {
+        const src = createLoopSource(ctx, audio.buffers.pink);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 520;
+        bp.Q.value = 0.85;
+        const pan = ctx.createStereoPanner();
+        pan.pan.value = panSign * (state.width / 100) * 0.75;
+        const g = ctx.createGain();
+        g.gain.value = 0.0001;
+        src.connect(bp);
+        bp.connect(pan);
+        pan.connect(g);
+        g.connect(audio.perspLow);
+        return { bp, pan, gain: g };
+      }
+      audio.crestBedL = makeCrestBed(-1);
+      audio.crestBedR = makeCrestBed(1);
+
+      // 3. Bow Wake & Hull Lapping Continuous Wash (250 - 1800 Hz)
+      const bowSrc = createLoopSource(ctx, audio.buffers.pink);
+      const bowBP = ctx.createBiquadFilter();
+      bowBP.type = 'bandpass';
+      bowBP.frequency.value = 720;
+      bowBP.Q.value = 0.7;
+      const bowGain = ctx.createGain();
+      bowGain.gain.value = 0.0001;
+      bowSrc.connect(bowBP);
+      bowBP.connect(bowGain);
+      bowGain.connect(audio.perspLow);
+      audio.bowBed = { bp: bowBP, gain: bowGain };
+
+      // 5. Wind Shear & Sea Spray (Highpass + Bandpass pink/white)
+      const windSrc = createLoopSource(ctx, audio.buffers.white);
+      const windHP = ctx.createBiquadFilter();
+      windHP.type = 'highpass';
+      windHP.frequency.value = 1100;
+      const windBP = ctx.createBiquadFilter();
+      windBP.type = 'bandpass';
+      windBP.frequency.value = 2200;
+      windBP.Q.value = 0.9;
+      const windGain = ctx.createGain();
+      windGain.gain.value = 0.0001;
+      windSrc.connect(windHP);
+      windHP.connect(windBP);
+      windBP.connect(windGain);
+      windGain.connect(audio.perspLow);
+      audio.windBed = { hp: windHP, bp: windBP, gain: windGain };
+
+      applyPerspectiveEQ();
+
+      const now = ctx.currentTime;
+      audio.nextCrestL = now + 0.6;
+      audio.nextCrestR = now + 1.9;
+      audio.nextLap = now + 0.4;
+      audio.nextSurf = now + 0.8;
+    }
+
+    function applyPerspectiveEQ() {
+      if (!audio.ctx) return;
+      const t = audio.ctx.currentTime;
+      if (state.perspective === 'waterline') {
+        audio.perspLow.gain.setTargetAtTime(2.5, t, 0.12);
+        audio.perspHigh.gain.setTargetAtTime(1.5, t, 0.12);
+      } else if (state.perspective === 'quarterdeck') {
+        audio.perspLow.gain.setTargetAtTime(-1.8, t, 0.12);
+        audio.perspHigh.gain.setTargetAtTime(0.8, t, 0.12);
+      } else {
+        // Coastal shore
+        audio.perspLow.gain.setTargetAtTime(3.2, t, 0.12);
+        audio.perspHigh.gain.setTargetAtTime(-2.2, t, 0.12);
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // 4. PROCEDURAL EVENT SYNTHESIZERS (CRESTS, LAPS, SURF, ONE-SHOTS)
+    // ----------------------------------------------------------------------------
+
+    // Breaking Crest & Whitecap Surge (L/R stereo)
+    function spawnBreakingCrest(panSign) {
+      if (!audio.ctx || state.muted.crests || state.vol.crests <= 0.01) return;
+      const ctx = audio.ctx;
+      const now = ctx.currentTime;
+      const hNorm = Math.min(1, state.height / 10);
+      const wNorm = Math.min(1, (state.wind + state.squallImpulse * 25) / 60);
+      const intensity = (0.25 + hNorm * 0.55 + wNorm * 0.3) * state.vol.crests;
+
+      const dur = 1.6 + Math.random() * 2.2 + hNorm * 1.4;
+      const src = ctx.createBufferSource();
+      src.buffer = Math.random() > 0.4 ? audio.buffers.pink : audio.buffers.white;
+      src.loop = true;
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      const startF = 320 + Math.random() * 220;
+      const peakF = 950 + hNorm * 900 + Math.random() * 500;
+      bp.frequency.setValueAtTime(startF, now);
+      bp.frequency.exponentialRampToValueAtTime(peakF, now + dur * 0.32);
+      bp.frequency.exponentialRampToValueAtTime(380, now + dur);
+      bp.Q.value = 1.2 + Math.random() * 0.9;
+
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = panSign * (state.width / 100) * (0.45 + Math.random() * 0.45);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.28 * intensity, now + dur * 0.28);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      src.connect(bp);
+      bp.connect(pan);
+      pan.connect(env);
+      env.connect(audio.perspLow);
+
+      src.start(now, Math.random() * 3.0);
+      src.stop(now + dur + 0.05);
+
+      state.act.crests = Math.min(1, state.act.crests + intensity * 0.85);
+    }
+
+    // Close-mic Hull Water Slap Micro-Impulse
+    function spawnWaterSlap() {
+      if (!audio.ctx || state.muted.bow || state.vol.bow <= 0.01) return;
+      const ctx = audio.ctx;
+      const now = ctx.currentTime;
+      const hNorm = Math.min(1, state.height / 10);
+      const chopNorm = state.chop / 100;
+      const intensity = (0.25 + hNorm * 0.45 + chopNorm * 0.35) * state.vol.bow;
+
+      // Short watery slap burst
+      const dur = 0.14 + Math.random() * 0.22;
+      const src = ctx.createBufferSource();
+      src.buffer = audio.buffers.pink;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(500 + Math.random() * 700, now);
+      bp.frequency.exponentialRampToValueAtTime(260, now + dur);
+      bp.Q.value = 2.0;
+
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = (Math.random() * 2 - 1) * (state.width / 100) * 0.6;
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.24 * intensity, now + 0.012);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      src.connect(bp);
+      bp.connect(pan);
+      pan.connect(env);
+      env.connect(audio.perspLow);
+      src.start(now, Math.random() * 4.0);
+      src.stop(now + dur + 0.03);
+
+      state.act.bow = Math.min(1, state.act.bow + intensity * 0.75);
+    }
+
+    // Shoreline Surf & Backwash Cycle (Plunge thump -> Foam rush -> Fizzing undertow)
+    function spawnShorelineBreaker() {
+      if (!audio.ctx || state.muted.surf || state.vol.surf <= 0.01) return;
+      const ctx = audio.ctx;
+      const now = ctx.currentTime;
+      const hNorm = Math.min(1, state.height / 8);
+      const vol = state.vol.surf * (0.45 + hNorm * 0.65);
+
+      // 1. Plunging low thump
+      const thump = ctx.createOscillator();
+      thump.type = 'sine';
+      thump.frequency.setValueAtTime(72, now + 0.12);
+      thump.frequency.exponentialRampToValueAtTime(32, now + 0.65);
+      const tEnv = ctx.createGain();
+      tEnv.gain.setValueAtTime(0.0001, now + 0.12);
+      tEnv.gain.linearRampToValueAtTime(0.28 * vol, now + 0.18);
+      tEnv.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+      thump.connect(tEnv);
+      tEnv.connect(audio.perspLow);
+      thump.start(now + 0.12);
+      thump.stop(now + 0.9);
+
+      // 2. Surging foam rush
+      const rushDur = 2.6 + hNorm * 1.4;
+      const rush = ctx.createBufferSource();
+      rush.buffer = audio.buffers.pink;
+      rush.loop = true;
+      const rLP = ctx.createBiquadFilter();
+      rLP.type = 'lowpass';
+      rLP.frequency.setValueAtTime(280, now);
+      rLP.frequency.exponentialRampToValueAtTime(1600, now + 0.55);
+      rLP.frequency.exponentialRampToValueAtTime(420, now + rushDur);
+      const rEnv = ctx.createGain();
+      rEnv.gain.setValueAtTime(0.0001, now);
+      rEnv.gain.linearRampToValueAtTime(0.32 * vol, now + 0.45);
+      rEnv.gain.exponentialRampToValueAtTime(0.0001, now + rushDur);
+      rush.connect(rLP);
+      rLP.connect(rEnv);
+      rEnv.connect(audio.perspLow);
+      rush.start(now, Math.random() * 3.0);
+      rush.stop(now + rushDur + 0.05);
+
+      // 3. Fizzing high-frequency backwash undertow
+      const fizzStart = now + rushDur * 0.45;
+      const fizzDur = 2.4 + hNorm * 1.2;
+      const fizz = ctx.createBufferSource();
+      fizz.buffer = audio.buffers.white;
+      fizz.loop = true;
+      const fHP = ctx.createBiquadFilter();
+      fHP.type = 'highpass';
+      fHP.frequency.setValueAtTime(2400, fizzStart);
+      fHP.frequency.exponentialRampToValueAtTime(4200, fizzStart + fizzDur);
+      const fEnv = ctx.createGain();
+      fEnv.gain.setValueAtTime(0.0001, fizzStart);
+      fEnv.gain.linearRampToValueAtTime(0.11 * vol, fizzStart + 0.5);
+      fEnv.gain.exponentialRampToValueAtTime(0.0001, fizzStart + fizzDur);
+      fizz.connect(fHP);
+      fHP.connect(fEnv);
+      fEnv.connect(audio.perspLow);
+      fizz.start(fizzStart, Math.random() * 3.0);
+      fizz.stop(fizzStart + fizzDur + 0.05);
+
+      state.act.surf = Math.min(1, state.act.surf + 0.95 * vol);
+    }
+
+    // One-Shot 1: Rogue Wave Crash
+    function triggerRogueWave() {
+      ensureAudioRunning();
+      const ctx = audio.ctx;
+      const now = ctx.currentTime;
+
+      state.rogueImpulse = 1.0;
+      showEventBadge('ROGUE WAVE CRASH', 4.2);
+
+      // Sub-bass wall impact
+      const sub = ctx.createOscillator();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(92, now);
+      sub.frequency.exponentialRampToValueAtTime(28, now + 0.9);
+      const sEnv = ctx.createGain();
+      sEnv.gain.setValueAtTime(0.55, now);
+      sEnv.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+      sub.connect(sEnv);
+      sEnv.connect(audio.perspLow);
+      sub.start(now);
+      sub.stop(now + 1.2);
+
+      // Sweeping massive water crash
+      const wash = ctx.createBufferSource();
+      wash.buffer = audio.buffers.pink;
+      wash.loop = true;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(2200, now);
+      lp.frequency.exponentialRampToValueAtTime(320, now + 4.0);
+      const wEnv = ctx.createGain();
+      wEnv.gain.setValueAtTime(0.001, now);
+      wEnv.gain.linearRampToValueAtTime(0.55, now + 0.12);
+      wEnv.gain.exponentialRampToValueAtTime(0.0001, now + 4.2);
+      wash.connect(lp);
+      lp.connect(wEnv);
+      wEnv.connect(audio.perspLow);
+      wash.start(now);
+      wash.stop(now + 4.3);
+
+      state.act.swell = 1;
+      state.act.crests = 1;
+    }
+
+    // One-Shot 2: Heavy Bow Splash
+    function triggerBowSplash() {
+      ensureAudioRunning();
+      const ctx = audio.ctx;
+      const now = ctx.currentTime;
+
+      state.bowImpulse = 1.0;
+      showEventBadge('HEAVY BOW SPLASH', 2.4);
+
+      // Hull slap thud
+      const slap = ctx.createOscillator();
+      slap.type = 'triangle';
+      slap.frequency.setValueAtTime(140, now);
+      slap.frequency.exponentialRampToValueAtTime(52, now + 0.25);
+      const slEnv = ctx.createGain();
+      slEnv.gain.setValueAtTime(0.36, now);
+      slEnv.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+      slap.connect(slEnv);
+      slEnv.connect(audio.perspLow);
+      slap.start(now);
+      slap.stop(now + 0.32);
+
+      // High-pressure upward spray burst
+      const spray = ctx.createBufferSource();
+      spray.buffer = audio.buffers.white;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2600, now + 0.04);
+      bp.frequency.exponentialRampToValueAtTime(850, now + 1.8);
+      bp.Q.value = 0.9;
+      const spEnv = ctx.createGain();
+      spEnv.gain.setValueAtTime(0.001, now + 0.04);
+      spEnv.gain.linearRampToValueAtTime(0.38, now + 0.12);
+      spEnv.gain.exponentialRampToValueAtTime(0.0001, now + 2.0);
+      spray.connect(bp);
+      bp.connect(spEnv);
+      spEnv.connect(audio.perspLow);
+      spray.start(now + 0.04);
+      spray.stop(now + 2.1);
+
+      state.act.bow = 1;
+      state.act.wind = Math.min(1, state.act.wind + 0.6);
+    }
+
+    // One-Shot 3: Sudden Squall Gust
+    function triggerSquallGust() {
+      ensureAudioRunning();
+      const ctx = audio.ctx;
+      const now = ctx.currentTime;
+
+      state.squallImpulse = 1.0;
+      showEventBadge('SUDDEN SQUALL GUST', 3.8);
+
+      const gust = ctx.createBufferSource();
+      gust.buffer = audio.buffers.pink;
+      gust.loop = true;
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(420, now);
+      bp.frequency.exponentialRampToValueAtTime(1650, now + 1.1);
+      bp.frequency.exponentialRampToValueAtTime(520, now + 3.6);
+      bp.Q.value = 3.2;
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.001, now);
+      env.gain.linearRampToValueAtTime(0.36, now + 0.95);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 3.8);
+
+      gust.connect(bp);
+      bp.connect(env);
+      env.connect(audio.perspLow);
+      gust.start(now);
+      gust.stop(now + 3.9);
+
+      state.act.wind = 1;
+    }
+
+    function showEventBadge(text, duration) {
+      state.eventLabel = text;
+      state.eventTimer = duration;
+      const el = document.getElementById('eventBadge');
+      el.textContent = text;
+      el.classList.add('show');
+    }
+
+    // ----------------------------------------------------------------------------
+    // 5. MAIN 60FPS PHYSICS, AUDIO MODULATION & CANVAS LOOP
+    // ----------------------------------------------------------------------------
+    const sprayParticles = [];
+    let lastTime = performance.now();
+
+    function getBeaufort(kts) {
+      if (kts < 1) return 'Force 0';
+      if (kts <= 3) return 'Force 1';
+      if (kts <= 6) return 'Force 2';
+      if (kts <= 10) return 'Force 3';
+      if (kts <= 16) return 'Force 4';
+      if (kts <= 21) return 'Force 5';
+      if (kts <= 27) return 'Force 6';
+      if (kts <= 33) return 'Force 7';
+      if (kts <= 40) return 'Force 8';
+      if (kts <= 47) return 'Force 9';
+      if (kts <= 55) return 'Force 10';
+      if (kts <= 63) return 'Force 11';
+      return 'Force 12';
+    }
+
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      state.time += dt;
+
+      // Decay impulses
+      state.rogueImpulse  = Math.max(0, state.rogueImpulse - dt * 0.28);
+      state.squallImpulse = Math.max(0, state.squallImpulse - dt * 0.30);
+      state.bowImpulse    = Math.max(0, state.bowImpulse - dt * 0.55);
+
+      if (state.eventTimer > 0) {
+        state.eventTimer = Math.max(0, state.eventTimer - dt);
+        if (state.eventTimer === 0) {
+          document.getElementById('eventBadge').classList.remove('show');
+        }
+      }
+
+      // Advance incommensurate ocean swell phases
+      const omegaA = (Math.PI * 2) / state.period;
+      const omegaB = (Math.PI * 2) / (state.period * 1.61803);
+      state.swellPhaseA += omegaA * dt;
+      state.swellPhaseB += omegaB * dt;
+      state.gustPhase += (0.35 + (state.wind / 65) * 0.45) * dt;
+
+      const swellEnv = 0.5 + 0.32 * Math.sin(state.swellPhaseA) + 0.18 * Math.sin(state.swellPhaseB);
+      const gustEnv  = 0.55 + 0.45 * Math.sin(state.gustPhase) * Math.cos(state.gustPhase * 0.47);
+
+      // Update Web Audio continuous parameters
+      if (audio.ctx && state.running) {
+        const t = audio.ctx.currentTime;
+        const hNorm = Math.min(1, (state.height + state.rogueImpulse * 4.5) / 12);
+        const wNorm = Math.min(1, (state.wind + state.squallImpulse * 28) / 65);
+        const chopNorm = state.chop / 100;
+        const widthNorm = state.width / 100;
+
+        // 1. Deep Ocean Swell
+        const swellGainVal = state.muted.swell ? 0 : state.vol.swell * (0.18 + hNorm * 0.55) * (0.65 + swellEnv * 0.55);
+        const swellFreq = 38 + hNorm * 65 + swellEnv * 38;
+        audio.swell.gain.gain.setTargetAtTime(swellGainVal, t, 0.08);
+        audio.swell.lp.frequency.setTargetAtTime(swellFreq, t, 0.1);
+        state.act.swell = Math.max(state.act.swell * 0.92, swellGainVal * 1.3);
+
+        // 2. Breaking Crests Continuous Bed + Probabilistic Triggers
+        const crestBase = state.muted.crests ? 0 : state.vol.crests * (0.04 + hNorm * 0.16 + chopNorm * 0.08);
+        audio.crestBedL.gain.gain.setTargetAtTime(crestBase * (0.6 + 0.4 * Math.sin(state.swellPhaseA)), t, 0.1);
+        audio.crestBedR.gain.gain.setTargetAtTime(crestBase * (0.6 + 0.4 * Math.cos(state.swellPhaseB)), t, 0.1);
+        audio.crestBedL.pan.pan.setTargetAtTime(-widthNorm * 0.75, t, 0.08);
+        audio.crestBedR.pan.pan.setTargetAtTime(widthNorm * 0.75, t, 0.08);
+
+        if (t >= audio.nextCrestL) {
+          if (Math.random() < 0.35 + chopNorm * 0.45 + hNorm * 0.25) spawnBreakingCrest(-1);
+          audio.nextCrestL = t + Math.max(0.7, (state.period * 0.45) * (1.2 - chopNorm * 0.65) * (0.6 + Math.random() * 0.8));
+        }
+        if (t >= audio.nextCrestR) {
+          if (Math.random() < 0.35 + chopNorm * 0.45 + hNorm * 0.25) spawnBreakingCrest(1);
+          audio.nextCrestR = t + Math.max(0.8, (state.period * 0.5) * (1.2 - chopNorm * 0.65) * (0.6 + Math.random() * 0.8));
+        }
+
+        // 3. Bow Wake & Hull Lapping
+        const bowGainVal = state.muted.bow ? 0 : state.vol.bow * (0.06 + wNorm * 0.22 + hNorm * 0.12) * (0.75 + 0.25 * swellEnv);
+        audio.bowBed.gain.gain.setTargetAtTime(bowGainVal, t, 0.08);
+        audio.bowBed.bp.frequency.setTargetAtTime(380 + wNorm * 950 + swellEnv * 320, t, 0.1);
+        state.act.bow = Math.max(state.act.bow * 0.90, bowGainVal * 2.1);
+
+        if (t >= audio.nextLap) {
+          if (Math.random() < 0.45 + chopNorm * 0.45) spawnWaterSlap();
+          audio.nextLap = t + Math.max(0.22, (1.5 - chopNorm * 0.95 - wNorm * 0.3) * (0.5 + Math.random()));
+        }
+
+        // 4. Shoreline Surf Cycle
+        if (t >= audio.nextSurf) {
+          spawnShorelineBreaker();
+          audio.nextSurf = t + Math.max(3.5, state.period * (0.85 + Math.random() * 0.3));
+        }
+
+        // 5. Wind Shear & Sea Spray
+        const windGainVal = state.muted.wind ? 0 : state.vol.wind * (0.03 + wNorm * 0.28) * (0.55 + gustEnv * 0.65);
+        audio.windBed.gain.gain.setTargetAtTime(windGainVal, t, 0.1);
+        audio.windBed.bp.frequency.setTargetAtTime(1200 + wNorm * 2200 + gustEnv * 900, t, 0.12);
+        state.act.wind = Math.max(state.act.wind * 0.92, windGainVal * 2.6);
+      }
+
+      // Decay & render activity meters
+      LAYERS.forEach(l => {
+        if (!state.running) state.act[l.id] *= 0.85;
+        else state.act[l.id] = Math.max(0, state.act[l.id] - dt * 0.85);
+        const pct = Math.min(100, Math.round(state.act[l.id] * 100));
+        const bar = document.getElementById(`meter-${l.id}`);
+        const led = document.getElementById(`led-${l.id}`);
+        if (bar) bar.style.width = `${pct}%`;
+        if (led) {
+          if (pct > 10 && !state.muted[l.id] && state.running) {
+            led.style.background = pct > 72 ? '#e5be67' : '#68b0ab';
+            led.style.boxShadow = pct > 72 ? '0 0 8px #e5be67' : '0 0 6px #68b0ab';
+          } else {
+            led.style.background = '#273647';
+            led.style.boxShadow = 'none';
+          }
+        }
+      });
+
+      drawOceanCanvas(dt);
+      drawSpectrumCanvas();
+      requestAnimationFrame(tick);
+    }
+
+    // ----------------------------------------------------------------------------
+    // 6. DUAL 60FPS CANVAS VISUALIZERS
+    // ----------------------------------------------------------------------------
+    function fitCanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const targetW = Math.max(1, Math.floor(rect.width * dpr));
+      const targetH = Math.max(1, Math.floor(rect.height * dpr));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      return { w: canvas.width, h: canvas.height, dpr };
+    }
+
+    function drawOceanCanvas(dt) {
+      const canvas = document.getElementById('oceanCanvas');
+      const { w, h, dpr } = fitCanvas(canvas);
+      const ctx = canvas.getContext('2d');
+
+      // Deep nocturnal sky-to-horizon gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#070d14');
+      sky.addColorStop(0.48, '#0f1b28');
+      sky.addColorStop(1, '#09131c');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle nautical horizon grid
+      ctx.strokeStyle = 'rgba(200, 155, 60, 0.07)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 5; i++) {
+        const y = (h / 5) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      for (let i = 1; i < 8; i++) {
+        const x = (w / 8) * i;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+
+      const effHeight = state.height + state.rogueImpulse * 5.0;
+      const hNorm = Math.min(1.2, effHeight / 10);
+      const chopNorm = state.chop / 100;
+      const wNorm = Math.min(1.3, (state.wind + state.squallImpulse * 25) / 65);
+      const speed = (10 / state.period) * (0.85 + wNorm * 0.7);
+
+      // 4 Layered Gerstner-inspired wave profiles (back to front)
+      const waveConfigs = [
+        { yBase: 0.48, amp: 14, freq: 0.0055, sp: 0.65, color: 'rgba(20, 46, 66, 0.55)', foam: 0.15 },
+        { yBase: 0.58, amp: 22, freq: 0.0075, sp: 0.90, color: 'rgba(25, 62, 84, 0.68)', foam: 0.30 },
+        { yBase: 0.70, amp: 30, freq: 0.0095, sp: 1.20, color: 'rgba(28, 78, 98, 0.78)', foam: 0.55 },
+        { yBase: 0.83, amp: 38, freq: 0.0120, sp: 1.55, color: 'rgba(18, 52, 68, 0.90)', foam: 0.80 }
+      ];
+
+      waveConfigs.forEach((wc, idx) => {
+        const baseY = h * wc.yBase;
+        const amp = wc.amp * dpr * (0.25 + hNorm * 1.15);
+        const phase = state.time * speed * wc.sp + idx * 1.9;
+
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        const pts = [];
+        const step = Math.max(4, Math.floor(w / 110));
+        for (let x = 0; x <= w + step; x += step) {
+          const theta = x * (wc.freq / dpr) + phase;
+          // Gerstner-like peaked crest: sin(theta) - steepness * cos(2*theta)
+          const steep = 0.22 + chopNorm * 0.26;
+          const primary = Math.sin(theta) - steep * Math.cos(theta * 2);
+          const secondary = Math.sin(theta * 2.13 - phase * 1.3) * (0.18 + chopNorm * 0.32);
+          const y = baseY - (primary + secondary) * amp;
+          pts.push({ x, y, crest: primary + secondary });
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fillStyle = wc.color;
+        ctx.fill();
+
+        // Whitecap foam streaks along high crests
+        if (hNorm > 0.15 || wNorm > 0.2) {
+          ctx.strokeStyle = `rgba(224, 244, 246, ${Math.min(0.85, (0.18 + wNorm * 0.65) * wc.foam)})`;
+          ctx.lineWidth = (1.2 + idx * 0.45) * dpr;
+          ctx.beginPath();
+          let drawing = false;
+          for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            if (p.crest > 0.65 - chopNorm * 0.25) {
+              if (!drawing) { ctx.moveTo(p.x, p.y); drawing = true; }
+              else ctx.lineTo(p.x, p.y);
+
+              // Spawn spray particles near foreground crests
+              if (idx >= 2 && Math.random() < (0.015 + wNorm * 0.06 + state.bowImpulse * 0.15)) {
+                sprayParticles.push({
+                  x: p.x,
+                  y: p.y,
+                  vx: (1.2 + wNorm * 4.5) * dpr,
+                  vy: -(0.8 + Math.random() * 2.4 + state.bowImpulse * 3.0) * dpr,
+                  life: 0.7 + Math.random() * 0.7,
+                  size: (1.2 + Math.random() * 2.0) * dpr
+                });
+              }
+            } else {
+              drawing = false;
+            }
+          }
+          ctx.stroke();
+        }
+      });
+
+      // Render & update spray particles
+      for (let i = sprayParticles.length - 1; i >= 0; i--) {
+        const p = sprayParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 3.2 * dpr * dt;
+        p.life -= dt;
+        if (p.life <= 0) {
+          sprayParticles.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(225, 244, 248, ${Math.min(0.8, p.life)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawSpectrumCanvas() {
+      const canvas = document.getElementById('spectrumCanvas');
+      const { w, h, dpr } = fitCanvas(canvas);
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+
+      // Frequency labels
+      const labels = ['40Hz', '120Hz', '400Hz', '1kHz', '3kHz', '10kHz'];
+      ctx.fillStyle = 'rgba(142, 155, 170, 0.55)';
+      ctx.font = `${9.5 * dpr}px ui-monospace, monospace`;
+      labels.forEach((lbl, i) => {
+        const x = ((i + 0.3) / labels.length) * w;
+        ctx.fillText(lbl, x, h - 5 * dpr);
+      });
+
+      if (!audio.analyser || !state.running) {
+        ctx.fillStyle = 'rgba(142, 155, 170, 0.45)';
+        ctx.font = `${11 * dpr}px ui-monospace, monospace`;
+        ctx.fillText('PRESS "ENGAGE OCEAN AUDIO" TO ACTIVATE LIVE SPECTRUM', 14 * dpr, h * 0.52);
+        return;
+      }
+
+      // Spectrum bars (logarithmic)
+      const freqData = new Uint8Array(audio.analyser.frequencyBinCount);
+      audio.analyser.getByteFrequencyData(freqData);
+      const nyq = audio.ctx.sampleRate / 2;
+      const logMin = Math.log10(30);
+      const logMax = Math.log10(14000);
+      const bars = 72;
+      const barW = w / bars;
+
+      for (let i = 0; i < bars; i++) {
+        const f = Math.pow(10, logMin + (i / bars) * (logMax - logMin));
+        const bin = Math.min(freqData.length - 1, Math.floor((f / nyq) * freqData.length));
+        const mag = freqData[bin] / 255;
+        const bh = mag * (h * 0.80);
+        const grad = ctx.createLinearGradient(0, h - bh, 0, h);
+        grad.addColorStop(0, '#e5be67');
+        grad.addColorStop(0.5, '#68b0ab');
+        grad.addColorStop(1, 'rgba(34, 72, 86, 0.35)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(i * barW + 1, h - bh - 14 * dpr, Math.max(1, barW - 2), bh);
+      }
+
+      // Subtle time-domain waveform overlay
+      const waveData = new Uint8Array(audio.analyser.fftSize);
+      audio.analyser.getByteTimeDomainData(waveData);
+      ctx.strokeStyle = 'rgba(229, 190, 103, 0.6)';
+      ctx.lineWidth = 1.2 * dpr;
+      ctx.beginPath();
+      const step = Math.floor(waveData.length / 180);
+      for (let i = 0; i < 180; i++) {
+        const v = (waveData[i * step] - 128) / 128;
+        const x = (i / 179) * w;
+        const y = h * 0.44 + v * (h * 0.34);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    // ----------------------------------------------------------------------------
+    // 7. UI BUILDERS & EVENT HANDLERS
+    // ----------------------------------------------------------------------------
+    function ensureAudioRunning() {
+      if (!audio.ctx) initAudio();
+      if (audio.ctx.state === 'suspended') audio.ctx.resume();
+      if (!state.running) {
+        state.running = true;
+        updateEngageBtn();
+      }
+    }
+
+    function updateEngageBtn() {
+      const btn = document.getElementById('btnEngage');
+      const txt = document.getElementById('engageText');
+      btn.classList.toggle('active', state.running);
+      txt.textContent = state.running ? 'Silence Ocean' : 'Engage Ocean Audio';
+    }
+
+    function updateHUD() {
+      document.getElementById('hudHs').textContent = `${state.height.toFixed(1)} m`;
+      document.getElementById('hudTp').textContent = `${state.period.toFixed(1)} s`;
+      document.getElementById('hudWind').textContent = `${state.wind} kts`;
+      document.getElementById('hudBeaufort').textContent = getBeaufort(state.wind);
+    }
+
+    function syncSlidersFromState() {
+      document.getElementById('slHeight').value = state.height;
+      document.getElementById('valHeight').textContent = `${state.height.toFixed(1)} m`;
+      document.getElementById('slPeriod').value = state.period;
+      document.getElementById('valPeriod').textContent = `${state.period.toFixed(1)} s`;
+      document.getElementById('slWind').value = state.wind;
+      document.getElementById('valWind').textContent = `${state.wind} kts`;
+      document.getElementById('slChop').value = state.chop;
+      document.getElementById('valChop').textContent = `${state.chop}%`;
+      document.getElementById('slWidth').value = state.width;
+      document.getElementById('valWidth').textContent = `${state.width}%`;
+      updateHUD();
+    }
+
+    function applyPreset(preset) {
+      state.activePreset = preset.id;
+      state.height = preset.height;
+      state.period = preset.period;
+      state.wind   = preset.wind;
+      state.chop   = preset.chop;
+      state.width  = preset.width;
+      state.perspective = preset.persp;
+      Object.keys(preset.layers).forEach(k => {
+        state.vol[k] = preset.layers[k];
+      });
+      syncSlidersFromState();
+      renderPresets();
+      renderLayers();
+      updatePerspectiveBtns();
+      applyPerspectiveEQ();
+    }
+
+    function renderPresets() {
+      const grid = document.getElementById('presetGrid');
+      grid.innerHTML = '';
+      PRESETS.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = `btn-brass preset-btn ${state.activePreset === p.id ? 'active' : ''}`;
+        btn.innerHTML = `<span>${p.name}</span><small>${p.sub}</small>`;
+        btn.onclick = () => applyPreset(p);
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderLayers() {
+      const list = document.getElementById('layerList');
+      list.innerHTML = '';
+      LAYERS.forEach(l => {
+        const pct = Math.round(state.vol[l.id] * 100);
+        const card = document.createElement('div');
+        card.className = 'layer-card';
+        card.innerHTML = `
+          <div class="layer-top">
+            <div class="layer-info">
+              <span id="led-${l.id}" class="led"></span>
+              <div>
+                <div class="layer-name">${l.name}</div>
+                <div class="layer-desc">${l.desc}</div>
+              </div>
+            </div>
+            <button data-mute="${l.id}" class="btn-mute ${state.muted[l.id] ? 'muted' : ''}">
+              ${state.muted[l.id] ? 'MUTED' : 'ACTIVE'}
+            </button>
+          </div>
+          <div class="layer-controls">
+            <input type="range" min="0" max="100" value="${pct}" data-vol="${l.id}" />
+            <span id="volVal-${l.id}" class="layer-vol-val">${pct}%</span>
+          </div>
+          <div class="meter-track"><div id="meter-${l.id}" class="meter-fill"></div></div>
+        `;
+        card.querySelector(`[data-mute="${l.id}"]`).onclick = () => {
+          state.muted[l.id] = !state.muted[l.id];
+          renderLayers();
+        };
+        card.querySelector(`[data-vol="${l.id}"]`).oninput = e => {
+          const v = Number(e.target.value);
+          state.vol[l.id] = v / 100;
+          document.getElementById(`volVal-${l.id}`).textContent = `${v}%`;
+        };
+        list.appendChild(card);
+      });
+    }
+
+    function updatePerspectiveBtns() {
+      document.querySelectorAll('[data-persp]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.persp === state.perspective);
+      });
+    }
+
+    // Bind Controls
+    document.getElementById('btnEngage').onclick = () => {
+      if (!audio.ctx) {
+        initAudio();
+        state.running = true;
+      } else if (state.running) {
+        state.running = false;
+        audio.ctx.suspend();
+      } else {
+        state.running = true;
+        audio.ctx.resume();
+      }
+      updateEngageBtn();
+    };
+
+    document.getElementById('masterVol').oninput = e => {
+      const v = Number(e.target.value);
+      state.masterVol = v / 100;
+      document.getElementById('masterVolVal').textContent = `${v}%`;
+      if (audio.masterGain) {
+        audio.masterGain.gain.setTargetAtTime(state.masterVol, audio.ctx.currentTime, 0.04);
+      }
+    };
+
+    document.querySelectorAll('[data-persp]').forEach(btn => {
+      btn.onclick = () => {
+        state.perspective = btn.dataset.persp;
+        updatePerspectiveBtns();
+        applyPerspectiveEQ();
+      };
+    });
+
+    document.getElementById('slHeight').oninput = e => {
+      state.height = Number(e.target.value);
+      document.getElementById('valHeight').textContent = `${state.height.toFixed(1)} m`;
+      updateHUD();
+    };
+    document.getElementById('slPeriod').oninput = e => {
+      state.period = Number(e.target.value);
+      document.getElementById('valPeriod').textContent = `${state.period.toFixed(1)} s`;
+      updateHUD();
+    };
+    document.getElementById('slWind').oninput = e => {
+      state.wind = Number(e.target.value);
+      document.getElementById('valWind').textContent = `${state.wind} kts`;
+      updateHUD();
+    };
+    document.getElementById('slChop').oninput = e => {
+      state.chop = Number(e.target.value);
+      document.getElementById('valChop').textContent = `${state.chop}%`;
+    };
+    document.getElementById('slWidth').oninput = e => {
+      state.width = Number(e.target.value);
+      document.getElementById('valWidth').textContent = `${state.width}%`;
+    };
+
+    document.getElementById('evtRogue').onclick = triggerRogueWave;
+    document.getElementById('evtBow').onclick = triggerBowSplash;
+    document.getElementById('evtSquall').onclick = triggerSquallGust;
+
+    // Boot
+    window.onload = () => {
+      renderPresets();
+      renderLayers();
+      syncSlidersFromState();
+      requestAnimationFrame(tick);
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,935 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shipwright · Impact Studio</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#0c1116;--panel:#141b22;--line:#2a353f;--text:#e6ebef;--dim:#97a8b5;--gold:#ffbd76;--ice:#7bd5cd}
+body{margin:0;font:14px 'Segoe UI',sans-serif;background:var(--base);color:var(--text)}
+header,.row,.line,.actions,.tabs,.statbar{display:flex;align-items:center;gap:10px}.line{justify-content:space-between}header{height:68px;padding:0 22px;border-bottom:1px solid var(--line);background:#10161c}
+header strong{font-size:21px;font-weight:600;letter-spacing:-.7px}header span{font-size:15px;color:var(--dim);border-left:1px solid #44505b;padding-left:14px;margin-left:4px}
+.actions{margin-left:auto}svg{vertical-align:middle}
+button,select{color:#e5ecf1;background:#222d37;border:1px solid #36434e;border-radius:7px;cursor:pointer;font:600 13px 'Segoe UI',sans-serif;padding:9px 13px;transition:background .14s}
+button:hover,select:hover{background:#344351}button:disabled{opacity:.5;cursor:wait}button.primary{background:var(--gold);color:#211910;border-color:transparent}button.primary:hover{background:#ffd49e}
+small,.eyebrow{font-size:11px;letter-spacing:1.45px;text-transform:uppercase;color:var(--dim);font-weight:600}
+main{display:grid;grid-template-columns:216px minmax(380px,1fr) 316px;height:calc(100dvh - 68px);min-height:685px}
+aside{background:var(--panel);overflow:auto;scrollbar-width:thin;scrollbar-color:#485867 var(--panel)}
+#library{border-right:1px solid var(--line);padding:20px 12px}#library>.line{padding:0 7px 13px}#library button{display:flex;align-items:center;gap:11px;background:none;border:1px solid transparent;width:100%;text-align:left;padding:7px 8px;margin-bottom:3px;font-weight:500}
+#library button.on{background:#322b24;border-color:#775537;color:var(--gold)}#library button:hover{background:#2b3339}
+#library canvas{width:36px;height:36px;border-radius:5px;border:1px solid #ffffff24}
+#library button span{display:block;font:11px 'Segoe UI';color:var(--dim);margin-top:2px}
+#work{min-width:0;display:grid;grid-template-rows:minmax(315px,1fr) auto auto}
+#stage{position:relative;overflow:hidden;isolation:isolate}#view{width:100%;height:100%;position:absolute;cursor:crosshair;touch-action:none}
+.title{position:absolute;left:24px;top:21px;pointer-events:none}h1{margin:5px 0;font-size:clamp(24px,2.45vw,38px);line-height:1.1;font-weight:600;letter-spacing:-1px}
+.sub{font-size:13px;color:#a6b7c2}.label{position:absolute;bottom:15px;left:22px;right:22px;color:var(--dim);font-size:12px;pointer-events:none}
+#viewModes{position:absolute;top:21px;right:20px}#viewModes button{font-size:12px;padding:7px 11px}
+#tools{border-left:1px solid var(--line);padding:18px}
+.tabs{background:#0c1218;padding:4px;border-radius:8px;gap:3px}.tabs button{flex:1;color:var(--dim);background:none;border:0;padding:8px 6px;font-weight:600}.tabs .on,.tabs button:hover{background:#2a3742;color:#fff}
+h2{font-size:17px;font-weight:600;margin:20px 0 16px}
+p{font-size:13px;color:var(--dim);line-height:1.55}
+b,output,.mono{font:13px Consolas,monospace;color:var(--gold)}.rule{height:1px;background:var(--line);margin:18px 0}
+.param{display:block;font-size:13px;margin:13px 0 0}
+input[type=range]{display:block;appearance:none;margin:6px 0 0;width:100%;height:17px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--gold) var(--pct),#354350 var(--pct));height:4px;border-radius:6px}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:#ffca91;height:13px;width:13px;border-radius:50%;margin-top:-4.5px}
+input[type=number]{background:#10171d;color:#ffd199;font:14px Consolas;border:1px solid #33414c;border-radius:5px;width:111px;text-align:right;padding:7px}
+input[type=checkbox]{accent-color:var(--gold)}
+.statbar{justify-content:space-around;gap:0;border-block:1px solid var(--line);padding:14px 0;background:#121920}
+.statbar div{text-align:center;flex:1;border-right:1px solid var(--line)}.statbar div:last-child{border:none}
+.statbar b{display:block;font-size:16px;color:#d4e5ef;margin-bottom:5px}.statbar small{font-size:10px;letter-spacing:1px}
+footer{padding:18px 22px 19px;background:#10171e}
+#strike{font-size:15px;padding:11px 20px;min-width:115px}
+#wave{width:100%;height:68px;display:block;margin:12px 0 10px;cursor:pointer}
+#meter{color:var(--ice);font-size:12px}.minor{padding:6px 9px;font-size:12px}
+#level{width:82px;margin:0;--gold:var(--ice)}
+#lock{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12px}#lock input{margin:0}
+details{font-size:12px;color:var(--dim);line-height:1.6}summary{cursor:pointer;color:#d5dfe6}dialog{width:448px;max-width:94vw;color:var(--text);background:var(--panel);border:1px solid #425364;border-radius:14px;padding:23px}
+dialog::backdrop{background:#070c12ca}dialog h2{margin-top:12px;font-size:22px}dialog .line{margin:14px 0}#notice{color:var(--ice);font-size:13px;min-height:24px}
+#settings{min-height:390px}.viewhelp{background:#19232d;border-radius:8px;padding:11px;font-size:12px;line-height:1.5;color:#a9c1d1}
+#compare{margin-top:15px}
+@media(max-width:1130px){main{grid-template-columns:183px minmax(340px,1fr) 280px}#library{padding-inline:6px}#tools{padding:13px}#library button{gap:8px}#library canvas{width:30px;height:32px}.title{left:14px}.extra{display:none}#viewModes{top:auto;bottom:40px;right:14px}#viewModes button{font-size:11px}footer{padding:14px}.label{left:14px;right:14px}}
+@media(max-width:880px){header span{display:none}main{height:auto;grid-template-columns:1fr 280px;grid-template-rows:auto 720px}#library{grid-column:1/3;display:flex;gap:4px;padding:6px}#library>.line{display:none}#library button{width:auto;white-space:nowrap;margin:0}#work{grid-template-rows:minmax(310px,1fr) auto auto}}
+@media(max-width:690px){header{height:auto;flex-wrap:wrap;padding:10px;gap:8px}header strong{font-size:18px}.actions{gap:4px}.actions button{font-size:12px;padding:8px}main{display:flex;flex-direction:column}#work{height:685px}#tools{border:0}.label{font-size:11px}.row{gap:6px}#strike{min-width:88px;padding:9px 11px}.statbar b{font-size:14px}.statbar small{font-size:9px}#meter{font-size:11px}}
+</style>
+<header><svg width="36" height="40" viewBox="0 0 40 42" fill="none" stroke="#ffbd76" stroke-width="2"><path d="M20 3v29M17 7L4 24h13zM24 11l11 13H24zM2 29q7 7 18 2 12 5 18-2M6 36q7 5 14 1 7 4 14-1"/></svg><strong>Shipwright</strong><span>Impact Studio</span><div class="actions"><button id="save">Save WAV</button><button id="unreal" class="primary">Export for Unreal</button></div></header>
+<main><aside id="library"><div class="line"><small>Materials</small><b>12</b></div></aside>
+<div id="work">
+<div id="stage"><canvas id="view"></canvas>
+<div class="title"><small id="subtitle"></small><h1 id="title"></h1><div class="sub" id="desc"></div></div>
+<div id="viewModes" class="tabs"><button class="on">Surface</button><button>Vibration</button></div>
+<div class="line label"><span id="hint">Click the surface to strike</span><span class="mono" id="point"></span></div>
+</div>
+<div class="statbar"><div><b id="contact"></b><small>Contact</small></div><div><b id="res"></b><small>First mode</small></div><div><b id="fract"></b><small>Break clusters</small></div><div><b id="centroid"></b><small>Est. above 200 Hz</small></div></div>
+<footer><div class="line"><div class="row"><button id="strike" class="primary">▶ &nbsp; Strike</button><button id="vary">New take</button></div><label class="row" style="font-size:12px;color:var(--dim)"><span class="extra">Monitor</span><input type="range" aria-label="Monitor level" id="level" value="32" min="0" max="100"><output id="vol">32%</output></label></div>
+<canvas id="wave"></canvas><div class="line"><span id="meter">Rendering…</span><span class="muted mono" style="color:var(--dim)">3.00 s &nbsp; <span class="extra">48 kHz · 24-bit · </span>Mono</span></div>
+<div class="line" id="compare"><div class="row"><button id="pin" class="minor">Pin A</button><button id="ab" class="minor" disabled>Play A</button><span id="saved" class="sub extra">Compare a second material</span></div><label id="lock"><input type="checkbox" id="auto">Audition edits</label></div></footer>
+</div>
+<aside id="tools"><div class="tabs" id="tabs"><button class="on">Material</button><button>Strike</button><button>Mix</button></div>
+<div id="settings"></div><div class="rule"></div><div class="line"><span class="sub">Variation seed</span><input id="seed" type="number" min="0" max="4294967295" value="1781"></div>
+<div class="rule"></div><details><summary>How the model works</summary><p>A nonlinear contact spring drives a bank of damped panel modes, friction slips, fracture clusters and bouncing fragments. The strike point weights each mode. The vibration view shows dominant modes in slow motion with exaggerated displacement.</p><p>Density, stiffness and thickness are effective values. Other properties are sound-design controls on a 0–100 scale. Granular and fibrous presets use a heavily damped approximation. This models sound only, not real damage or penetration.</p><p>Space plays the current strike. N changes the seed. Pin A holds a sound for comparison while you edit the current one. Monitor level never changes the export.</p></details>
+</aside></main>
+<dialog id="export"><div class="line"><small>Unreal source audio</small><button class="minor" id="close">Close</button></div><h2>Export synchronized stems</h2>
+<p>Contact, body, fracture, scrape, debris and support. Each take includes a summed reference. All tracks share one gain with no listener distance, travel delay or room reverb.</p>
+<label class="line">Material<select id="scope"><option>Current settings</option><option>All 12 presets</option></select></label>
+<label class="line">Takes per material<select id="count"><option>1</option><option selected>3</option><option>6</option><option>8</option></select></label>
+<p id="summary"></p><div id="notice"></div><button class="primary" id="package" style="width:100%">Download ZIP</button></dialog>
+<script>
+
+const F=48000,N=F*3,PI=Math.PI,clamp=(x,l=0,h=1)=>Math.max(l,Math.min(h,x));
+const layers=['Contact','Body','Fracture','Scrape','Debris','Support'];
+// Effective acoustic values, intentionally adjustable. No penetration model.
+// family, colour, hardness, density, modulus, loss, brittleness, grain, thickness, surface detail
+const lib={
+ 'English oak':['wood','#ad6c39',66,730,11,36,53,78,112,'Dense grain · long splits'],
+ 'Wet oak':['wood','#725344',48,930,8,61,28,69,112,'Heavy · muted flex'],
+ 'Scots pine':['wood','#d4a264',34,490,8,44,70,92,65,'Soft grain · light splinters'],
+ 'Teak':['wood','#97522a',58,650,12,29,41,76,84,'Tight grain · short tears'],
+ 'Wrought iron':['metal','#72818a',91,7750,192,9,12,4,22,'Stiff · ringing plate'],
+ 'Cast bronze':['metal','#b58b4e',83,8750,100,5,22,2,31,'Warm · sustained modes'],
+ 'Granite':['stone','#8a8984',96,2700,53,38,88,6,142,'Hard face · angular chips'],
+ 'Brickwork':['stone','#ac573a',64,1820,14,55,94,10,102,'Brittle · loose mortar'],
+ 'Packed earth':['earth','#826044',22,1760,.24,85,28,0,190,'Dull crush · falling clods'],
+ 'Loose sand':['earth','#d7b57d',7,1540,.045,97,4,0,220,'Soft displacement · grit'],
+ 'Coiled hemp':['rope','#ae9162',14,560,.42,90,16,96,106,'Fibre drag · muffled snap'],
+ 'Sail canvas':['cloth','#d8ccb4',12,420,.18,86,64,82,8,'Taut weave · sharp tear']
+};
+function preset(name){
+ const [kind,color,hard,rho,E,loss,breakup,grain,thick,desc]=lib[name];
+ return {name,kind,color,hard,rho,E,loss,breakup,grain,thick,desc}
+}
+function random(seed){let s=seed>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
+function config(name){return {...preset(name),weight:24,force:85,angle:17,brace:56,x:.56,y:.44,seed:1781,mix:[100,100,100,100,100,100]}}
+function envelope(t,v){let f=clamp(t)*(v.length-1),i=Math.min(v.length-2,Math.floor(f));return v[i]+(v[i+1]-v[i])*(f-i)}
+function impact(p){
+ const r=random(p.seed),u=(a,b)=>a+(b-a)*r(),R=()=>2*r()-1;
+ const tracks=layers.map(()=>new Float32Array(N)),[front,body,breaks,rub,bits,frame]=tracks;
+ const wood=p.kind==='wood',metal=p.kind==='metal',stone=p.kind==='stone',earth=p.kind==='earth',rope=p.kind==='rope',cloth=p.kind==='cloth',soft=earth||rope||cloth;
+ const H=p.hard*.01,B=p.breakup*.01,D=p.loss*.01,G=p.grain*.01,A=p.angle*PI/180;
+ const mass=p.weight/24,load=p.force/100,normal=load*Math.cos(A),glance=load*Math.sin(A);
+ const amp=Math.pow(mass,.32)*(.12+1.08*normal),shear=.08+glance;
+ const thick=p.thick/1000,support=p.brace/100,excite=new Float32Array(N);
+ // Effective compliant contact. Dimensionless compression and impulse.
+ const force=[],K=(115+H*1410)**2*Math.pow(p.rho/730,.135),dt=1/F;
+ let v=.1+normal,x=0,max=0;
+ for(let i=0;i<F*.05;i++){
+   x+=v*dt;
+   if(x<=0)break;
+   let k=K*Math.sqrt(x*Math.sqrt(K)),q=Math.max(0,k*x+(1.65*D+.045)*Math.sqrt(mass*k)*v);
+   v-=q*dt/mass;force.push(q);max=Math.max(q,max);
+   if(i>5&&q<=0)break;
+ }
+ let contact=force.length/F;
+ for(let i=0;i<force.length;i++){
+   let q=force[i]/max*(1+R()*(wood||stone||cloth?.045:.055))*amp;
+   excite[i]+=q;front[i]+=q*(cloth?.36:wood||stone?.58+H*.42:.6+H*.47);
+ }
+ // Irregular, band-limited pressure grains (used for metal, earth, rope).
+ function grain(bus,start,duration,lo,hi,g,shape=[1,.53,.31,.38,.11,0],rate=74,atk=.00018){
+   const off=Math.round(F*start),n=Math.min(Math.round(F*duration),N-off);
+   if(n<3)return;
+   const a=1-Math.exp(-2*PI*lo/F),b=1-Math.exp(-2*PI*hi/F);
+   const tmp=new Float32Array(n);let z=0,w=0,l=0,e=0,f=1,j=0,df=0;
+   for(let i=0;i<n;i++){
+     z+=b*(R()-z);w+=b*(z-w);l+=a*(w-l);tmp[i]=w-l;e+=tmp[i]**2
+   }
+   const gain=g/Math.sqrt(e/n+1e-13);
+   for(let i=0;i<n;i++){
+     if(i>=j){let m=Math.ceil(F*u(.37,1.55)/rate);j=i+m;df=(u(.29,1.59)-f)/m}
+     f+=df;bus[i+off]+=tmp[i]*gain*f*envelope(i/(n-1),shape)*Math.min(1,i/(F*atk))
+   }
+ }
+ // Pure dry band-limited noise burst (no AM flutter, fast exponential decay).
+ function dryNoise(bus,start,duration,lo,hi,g,atk,dec){
+   const off=Math.max(0,Math.round(F*start)),n=Math.min(Math.round(F*duration),N-off);
+   if(n<3)return;
+   const a=1-Math.exp(-2*PI*lo/F),b=1-Math.exp(-2*PI*hi/F);
+   const tmp=new Float32Array(n);let z=0,w=0,l=0,e=0;
+   for(let i=0;i<n;i++){
+     z+=b*(R()-z);w+=b*(z-w);l+=a*(w-l);tmp[i]=w-l;e+=tmp[i]**2
+   }
+   const gain=g/Math.sqrt(e/n+1e-13),ia=1/(F*Math.max(2e-5,atk)),id=1/(F*Math.max(1e-4,dec));
+   const tn=Math.min(n,96);
+   for(let i=0;i<n;i++){
+     let env=(1-Math.exp(-i*ia))*Math.exp(-i*id),tail=(n-1-i)/tn;
+     if(tail<1)env*=tail;
+     bus[i+off]+=tmp[i]*gain*env
+   }
+ }
+ // Bone-dry multi-mode mechanical crack (zero pitch sweep, low Q, sharp broadband attack).
+ function crack(bus,start,g,f1,f2,f3,q,dur,grit){
+   const off=Math.max(0,Math.round(F*start)),n=Math.min(Math.round(F*dur),N-off);
+   if(n<6)return;
+   const fs=[clamp(f1,60,14000),clamp(f2,120,16000),clamp(f3,250,18000)];
+   const qs=[clamp(q,1.3,4.2),clamp(q*1.12,1.4,4.5),clamp(q*.92,1.3,4)];
+   const gs=[.56,.44,.34],a=[0,0,0],b=[0,0,0],d=[0,0,0],y=[0,0,0],z=[0,0,0];
+   for(let m=0;m<3;m++){
+     const w=2*PI*fs[m]/F,rad=Math.exp(-(PI*fs[m]/qs[m])/F);
+     a[m]=2*rad*Math.cos(w);b[m]=rad*rad;d[m]=(1-rad)*1.85
+   }
+   const sign=r()<.5?1:-1,impDec=Math.exp(-1/(F*.00055)),hpA=1-Math.exp(-2*PI*1400/F),tn=Math.min(n,64);
+   let impEnv=1,hpZ=0;
+   for(let i=0;i<n;i++){
+     let x=0;
+     if(i===0)x+=sign;else if(i===1)x+=sign*.45;else if(i===3)x-=sign*.65;else if(i===5)x+=sign*.22;
+     let br=0;
+     if(i<120){const rv=R()*impEnv;hpZ+=hpA*(rv-hpZ);br=rv-hpZ;x+=grit*br*1.15;impEnv*=impDec}
+     let sum=0;
+     for(let m=0;m<3;m++){const val=a[m]*z[m]-b[m]*y[m]+d[m]*x;y[m]=z[m];z[m]=val;sum+=gs[m]*val}
+     let out=(sum+br*grit*.36)*g,tail=(n-1-i)/tn;
+     if(tail<1)out*=tail;
+     bus[i+off]+=out
+   }
+ }
+ // Pure dry woven cloth rip (zero hard resonator ticks): layered tear hiss + rapid thread shear bursts.
+ function clothRip(bus,start,duration,g,grainVal){
+   dryNoise(bus,start,duration,1150,7600,g*.72,.0018,duration*.55);
+   dryNoise(bus,start+.0008,duration*.88,380,1550,g*.36,.0028,duration*.45);
+   let t=start,endT=start+duration,idx=0;
+   while(t<endT&&idx<42){
+     const env=.3+.7*Math.sin(PI*clamp((t-start)/duration));
+     const d=u(.0025,.0068);
+     dryNoise(bus,t,d,u(1300,2600),u(4600,8600),g*env*u(.2,.54),.00025,d*.42);
+     t+=r()<.2?u(.0045,.011):u(.0018,.0044)*(1.22-.32*grainVal);
+     idx++
+   }
+ }
+ const bright=clamp(5.2/contact,450,10500),width=.057+contact*2.4;
+ const failure=Math.sqrt(normal+.02)*Math.pow(mass,.17)*(.15+B)*(.79+.25*H);
+ const clusters=[];
+ if(wood){
+   const dry=clamp(1.12-D,.28,1),bulk=clamp(thick/.112,.55,1.4),sb=Math.sqrt(bulk);
+   dryNoise(front,.00002,.01+.012*(1-H),380+480*H,clamp(bright*.85,1500,6800),(.3+.65*H)*amp,.00004,.0024);
+   dryNoise(front,.0004,.045+contact*1.8,95+35*H,310+540*H,.72*amp,.00025,.014);
+   dryNoise(front,.0014,.135*Math.pow(mass,.17)+contact*1.8,36,130+55*H,.84*amp,.0012,.042);
+   crack(front,.00015,(.55+.35*dry)*amp,220/sb,690/sb,1850,2.1,.032,.75);
+   const nSplit=Math.floor(2+3.4*failure);
+   for(let j=0;j<nSplit;j++){
+     const t=j===0?u(.002,.011):.014+Math.pow((j+r()*.72)/nSplit,1.45)*(.13+.17*G+.1*B);
+     const g=amp*u(1.05,1.68)*(.55+.75*failure)/(1+t*2.4),fs=u(.84,1.2);
+     clusters.push([t,g]);
+     if(j>0){
+       const pre=r()<.7?2:1;
+       for(let p0=0;p0<pre;p0++){
+         const pt=t-u(.004,.016)*(pre-p0);
+         if(pt>.002)crack(breaks,pt,g*u(.22,.42)*dry,u(520,920)*fs,u(1450,2600)*fs,u(3200,5600),u(1.7,2.6),u(.006,.014),1.15);
+       }
+     }
+     crack(breaks,t,g*(.95+.35*dry),u(195,340)*fs/sb,u(620,1180)*fs/sb,u(1750,3550)*fs,u(1.8,2.9),u(.022,.048),1.1+.35*dry);
+     let ts=t,nTear=2+(r()<.65?1:0);
+     for(let k=0;k<nTear;k++){
+       ts+=u(.0012,.0055);
+       crack(breaks,ts,g*u(.38,.72)*(.55+.55*dry),u(480,980)*fs,u(1350,2900)*fs,u(3000,6200),u(1.6,2.5),u(.007,.016),1.2);
+     }
+     dryNoise(breaks,t+.0008,u(.018,.044),320,(1450+1500*dry)*fs,g*.32,.0004,.01);
+     const m=Math.floor(F*t);
+     for(let k=0;k<72&&m+k<N;k++){const env=1-k/72;excite[m+k]+=g*.22*env*env}
+   }
+   const nRuns=Math.floor(2+4.4*failure*(.35+.85*G));
+   for(let ri=0;ri<nRuns;ri++){
+     let s=.014+Math.pow((ri+r())/nRuns,1.45)*(.26+.26*B+.12*G);
+     const rg=amp*u(.72,1.32)*(.42+.78*failure)/(1+s*2.1);
+     clusters.push([s,rg]);
+     const nSnaps=3+Math.floor(r()*(2.5+3.8*B));
+     for(let k=0;k<nSnaps;k++){
+       s+=r()<.35?u(.016,.045):u(.0032,.012);
+       if(s>1.3)break;
+       const big=r()<.38,f1=big?u(340,740)/sb:u(720,1480),f2=f1*u(1.85,2.55),f3=clamp(f2*u(1.65,2.35),1800,6800);
+       const sg=rg*u(.45,1.12)*(big?1.15:.88)*(.5+.62*dry)/(1+k*.1);
+       crack(breaks,s,sg,f1,f2,f3,u(1.7,2.8),big?u(.012,.026):u(.005,.013),1.2);
+     }
+   }
+   const nLate=1+Math.floor(r()*(1+2*B*G));
+   for(let k=0;k<nLate;k++){
+     const lt=u(.36,.9),lg=amp*u(.24,.5)*dry*(.35+B);
+     crack(breaks,lt,lg,u(450,1100),u(1300,2800),u(2900,5800),u(1.8,2.8),.014,1.15);
+   }
+ }else if(stone){
+   const gran=clamp((H-.55)/.45);
+   dryNoise(front,.00001,.006+.007*(1-H),650+950*H,clamp(bright*.95,2400,10200),(.38+.65*H)*amp,.00003,.0016);
+   dryNoise(front,.0004,.04+contact*1.8,105+45*H,320+680*H,.62*amp,.0002,.012);
+   dryNoise(front,.0012,.125*Math.pow(mass,.17)+contact*1.8,38,140+65*H,.78*amp,.001,.038);
+   crack(front,.00008,(.65+.42*gran)*amp,u(320,520),u(1350,2500)*(.8+.3*gran),u(3400,6500),2.6+.8*gran,.018,1.25);
+   const nCrack=Math.floor(3+3.8*failure);
+   for(let j=0;j<nCrack;j++){
+     const t=j===0?u(.0012,.0075):.0085+Math.pow((j+r()*.7)/nCrack,1.5)*(.12+.14*B);
+     const g=amp*u(.8,1.32)*(.5+.7*failure)/(1+t*2.8),fs=u(.82,1.22);
+     clusters.push([t,g]);
+     crack(breaks,t,g*(.85+.35*gran),u(250,510)*fs,u(1150,2500)*fs*(.82+.28*gran),clamp(u(2900,6400)*fs,2400,8200),u(2,3.4)*(.85+.22*gran),u(.012,.026),1.3);
+     const m=Math.floor(F*t);
+     for(let k=0;k<64&&m+k<N;k++){const env=1-k/64;excite[m+k]+=g*.2*env*env}
+   }
+   const nSec=Math.floor(7+8.5*failure);
+   for(let j=0;j<nSec;j++){
+     const t=.016+Math.pow((j+r())/nSec,1.4)*(.28+.22*B),g=amp*u(.38,.84)*failure/(1+t*2.2);
+     const f1=u(680,1900)*(.82+.28*gran),f2=clamp(f1*u(1.7,2.4),1400,5400),f3=clamp(f2*u(1.5,2.1),2600,8400);
+     if(j%2===0)clusters.push([t,g]);
+     crack(breaks,t,g,f1,f2,f3,u(1.9,3.2),u(.006,.015),1.25);
+   }
+   const nCrunch=3+Math.floor(2.8*failure);
+   for(let j=0;j<nCrunch;j++){
+     const t=.016+u(0,.24)*(1+.45*B),g=amp*u(.24,.48)*failure*(1.18-.35*gran)/(1+t*2);
+     dryNoise(breaks,t,u(.032,.085),240,1450+1100*gran,g,.0012,.02);
+     dryNoise(breaks,t+.002,u(.022,.065),1200,4800+1600*gran,g*.55,.0008,.014);
+   }
+ }else if(cloth){
+   dryNoise(front,.00003,.012,720,6400,1.05*amp,.00008,.0028);
+   dryNoise(front,.00035,.04+contact*1.2,140,620,.82*amp,.00035,.012);
+   dryNoise(front,.0012,.095*Math.pow(mass,.17),46,155,.56*amp,.0012,.028);
+   const nRips=1+Math.floor(1+2.8*failure);
+   for(let j=0;j<nRips;j++){
+     const t=j===0?u(.0022,.008):.042+Math.pow((j+r()*.6)/nRips,1.35)*(.14+.18*B);
+     const dur=(j===0?u(.055,.105):u(.032,.082))*(.7+.5*B);
+     const g=amp*u(1.15,1.72)*(.55+.72*failure)/(1+t*2);
+     clusters.push([t,g]);
+     clothRip(breaks,t,dur,g,G);
+     const m=Math.floor(F*t);
+     for(let k=0;k<64&&m+k<N;k++){const env=1-k/64;excite[m+k]+=g*.14*env*env}
+   }
+   for(let j=0;j<5;j++){
+     const w=2*PI*(64+36*j)*(.82+.4*support)*u(.9,1.12)/F;
+     const rad=Math.exp(-(28+18*j)*(.7+.6*D)/F),a=2*rad*Math.cos(w),b=rad*rad;
+     const gm=.014*Math.pow(1/(1+.45*j),.9);let y=0,z=0;
+     for(let i=0;i<F*.45;i++){let val=a*z-b*y+w*excite[i];y=z;z=val;body[i]+=gm*val}
+   }
+   const nBillow=2+(r()<.6?1:0);let bt=u(.055,.095);
+   for(let j=0;j<nBillow;j++){
+     const bg=amp*u(.26,.46)/(1+j*.65);
+     dryNoise(body,bt,u(.068,.125),55,220,bg*.74,.01,.04);
+     dryNoise(body,bt+.008,u(.028,.058),210,880,bg*.44,.003,.018);
+     bt+=u(.075,.145)
+   }
+ }else{
+   grain(front,.00003,.014+.031*(1-H),500*H+186,bright,(.14+.97*H)*amp,[1,.84,.3,.46,.086,0],485,.00007);
+   grain(front,.00055,width,98+34*H,235+650*H,.83*amp,[1,.77,.41,.49,.23,.09,0],121);
+   grain(front,.002,.151*Math.pow(mass,.17)+contact*2,39,127+65*H,amp*(soft?.92:.79),[.86,1,.63,.35,.48,.12,0],44,.0016);
+   const count=Math.floor((metal?4:rope?6:10)*failure+2);
+   for(let j=0;j<count;j++){
+     const t=.0018+Math.pow((j+r())/count,1.82)*(.18+.33*B+.1*glance);
+     const g=amp*u(.42,1.05)*failure/(1+t*4),freq=u(.72,1.31);
+     clusters.push([t,g]);
+     if(rope){
+       grain(breaks,t,u(.026,.086),176,716*freq,g*.86);
+       grain(breaks,t+.0002,u(.007,.023),523,3760*freq,g*.99);
+       let s=t;
+       for(let k=0;k<15;k++){
+         s+=u(.0004,.009)/(1+.21*k);
+         grain(breaks,s,u(.002,.015),u(405,1450),u(2150,5650),g*u(.16,.83)/(1+k*.096),undefined,360,.00006);
+       }
+     }else if(metal){
+       grain(breaks,t,.066,177,1250,g*.7);grain(breaks,t,.013,1690,7250,g*1.28)
+     }else grain(breaks,t,.093,90,624,g*.72);
+     let m=Math.floor(F*t);
+     for(let k=0;k<115;k++)excite[m+k]+=g*(1-k/115)*(.11+.18*R())
+   }
+ }
+ // Approximate simply supported plate with a grain-dependent transverse stiffness.
+ if(metal){
+   for(let j=0;j<23;j++){
+     const f=(p.name==='Cast bronze'?470:750)*u(.89,1.13)*Math.pow(7,j/22)*Math.sqrt(p.E/lib[p.name][4]*lib[p.name][3]/p.rho);
+     if(f>13900)continue;
+     let w=6.283*f/F,rad=Math.exp(-(1.7+49*D+f*.0011)/F),a=2*rad*Math.cos(w),b=rad*rad;
+     let z=0,y=0;
+     for(let i=0;i<F*2;i++){
+       const v=a*z-b*y+w*(i<700?front[i]:rub[i]*.042);
+       y=z;z=v;body[i]+=uLevel(j)*v;
+     }
+   }
+ }
+ function uLevel(j){return .021/(1+.065*j)}
+ const flex=Math.sqrt(p.E*1e9*thick*thick/(12*p.rho*(1-.29**2)));
+ const modes=[];
+ for(let i=1;i<=9;i++)for(let j=1;j<=8;j++){
+   const axial=(i/2.4)**2,across=(j/1.45)**2*(1-.79*G);
+   const f=PI/2*flex*(axial+across)*(.8+.34*support)*u(.962,1.038)/Math.sqrt(1+thick*thick*(axial+across)*2);
+   if(f<30||f>8600)continue;
+   const phi=Math.sin(PI*i*p.x)*Math.sin(PI*j*p.y);
+   const loss=(.003+.115*D**1.42)*(1+.94*support)*u(.76,1.32);
+   const decay=(metal?2.6:6)+PI*f*loss*(metal?.31:1),rad=Math.exp(-decay/F);
+   const w=2*PI*f/F,a=2*rad*Math.cos(w),b=rad*rad;
+   let z=0,y=0;
+   let gain=(.16+.84*Math.abs(phi))*u(.58,1.09)*Math.pow(260/Math.max(138,f),.32);
+   gain*=.022*Math.pow(75/(p.rho*thick),.18)*(cloth?.032:soft?.026:metal?.13:stone?.19:.23);
+   modes.push({i,j,f,phi,decay,gain});
+   let end=Math.min(N,Math.ceil(F*(.76+8/decay)));
+   for(let k=0;k<end;k++){
+     const val=a*z-b*y+(excite[k]+(metal?front[k]*.54:front[k]*.075))*w;
+     y=z;z=val;
+     body[k]+=gain*z*(metal?Math.min(6,f/210):1)
+   }
+ }
+ // Friction / scrape layer.
+ const sliding=.047+.47*glance+.067*(1-H);
+ if(wood){
+   dryNoise(rub,.003,sliding*1.15,190,900+1350*H,shear*.34,.003,sliding*.42);
+   const nTug=2+Math.floor(3.5*glance);
+   for(let j=0;j<nTug;j++)crack(rub,.007+u(0,sliding*.85),shear*u(.16,.34),u(320,720),u(950,1900),u(2200,4200),1.9,.012,.9);
+ }else if(stone){
+   dryNoise(rub,.002,sliding*1.1,320,1800+2600*H,shear*.34,.002,sliding*.38);
+   const nGrind=3+Math.floor(5*glance);
+   for(let j=0;j<nGrind;j++)crack(rub,.005+u(0,sliding*.9),shear*u(.18,.38),u(750,1600),u(1900,3600),u(3800,7200),2.2,.008,1.15);
+ }else if(cloth){
+   dryNoise(rub,.002,sliding*1.15,480,5200,shear*.52,.002,sliding*.4);
+   dryNoise(rub,.004,sliding*.95,180,920,shear*.28,.004,sliding*.42);
+   if(glance>.15)clothRip(rub,.008,clamp(sliding*.45,.025,.095),shear*.55,G);
+ }else{
+   let tension=0,threshold=u(.005,.015);
+   for(let i=0;i<sliding*F;i+=48){
+     const s=i/(sliding*F);
+     tension+=.001*(.24+1.8*glance)*(1-s*.72)*u(.47,1.66);
+     if(tension>threshold){
+       let t=.003+i/F;
+       grain(rub,t,u(.007,.064),170+620*H,680+H*4100,shear*(1-.72*s)*u(.13,.59));
+       tension*=u(.02,.38);threshold=u(.002,.012)
+     }
+   }
+   grain(rub,.003,sliding*1.48,137,410+2310*H,shear*.45,[.12,1,.42,.71,.28,.08,0],129,.005);
+   if(soft){
+     grain(rub,.009,.39,93,376,amp*.57,[.28,1,.62,.84,.38,.12,0],43,.009);
+     grain(bits,.025,.96,460,earth?1250+(1-H)*1630:940,amp*(earth?.176:.042),[.38,.87,1,.56,.69,.24,.15,.048,0],135,.04)
+   }
+ }
+ // Debris arrivals.
+ if(wood){
+   const dry=clamp(1.12-D,.28,1),nPieces=Math.floor(11+18*failure);
+   for(let j=0;j<nPieces;j++){
+     let t=u(.1,.26)+Math.sqrt(2*u(.14,2.15)/9.81)+Math.pow(r(),2.3)*.8;
+     const sz=Math.pow(r(),1.8);
+     let g=u(.25,.62)*(.38+.85*failure)*(.45+.85*sz)*amp/(.62+t*.82);
+     let delay=u(.034,.195)*(.6+.7*sz);
+     const f0=(360+1550*(1-sz))*u(.85,1.18),bounces=2+(r()<.65?1:0)+(sz>.38?1:0);
+     for(let k=0;k<bounces;k++){
+       if(t>2.86)break;
+       const pf=f0*u(.94,1.06);
+       crack(bits,t,g,pf,clamp(pf*u(1.85,2.45),750,4800),clamp(pf*u(3.3,4.4),1600,7200),u(1.8,3)*(.75+.3*dry),u(.006,.016),.98);
+       t+=delay;delay*=u(.42,.72);g*=u(.35,.62)
+     }
+   }
+ }else if(stone){
+   const gran=clamp((H-.55)/.45),mortar=1.38-.62*gran;
+   const nSpall=Math.floor(10+14*failure);
+   for(let j=0;j<nSpall;j++){
+     const t=.022+Math.pow(r(),1.6)*.3,g=u(.14,.36)*failure*amp/(.75+t*2),f1=u(1400,3200)*(.85+.25*gran);
+     crack(bits,t,g,f1,clamp(f1*1.85,2400,6800),clamp(f1*2.9,4000,9500),u(2,3.4),u(.004,.009),1.25);
+   }
+   const nGravel=Math.floor((32+46*failure)*mortar);
+   for(let j=0;j<nGravel;j++){
+     const t=.06+Math.pow(r(),1.45)*1.48,g=u(.06,.21)*mortar*failure*amp/(.55+t*1.2),f1=u(1200,3400)*(.85+.22*gran);
+     crack(bits,t,g,f1,clamp(f1*1.75,2200,6600),clamp(f1*2.6,3600,9200),u(1.7,2.9),u(.003,.008),1.2);
+   }
+   dryNoise(bits,.065,1.15,1100,5600+1400*gran,.11*mortar*failure*amp,.08,.34);
+   const nChunks=Math.floor(11+16*failure);
+   for(let j=0;j<nChunks;j++){
+     let t=u(.1,.28)+Math.sqrt(2*u(.14,2.35)/9.81)+Math.pow(r(),2.2)*.95;
+     const sz=Math.pow(r(),1.7);
+     let g=u(.22,.56)*(.42+.8*failure)*(.42+.88*sz)*amp/(.55+t*.78);
+     let delay=u(.036,.215)*(.65+.65*sz);
+     const f0=(440+1450*(1-sz))*(.84+.3*gran)*u(.85,1.18),bounces=3+(r()<.65?1:0)+(sz>.35?1:0);
+     for(let k=0;k<bounces;k++){
+       if(t>2.88)break;
+       const pf=f0*u(.93,1.07);
+       crack(bits,t,g,pf,clamp(pf*u(1.75,2.35),950,5600),clamp(pf*u(3.1,4.2),2000,8600),u(2,3.6)*(.85+.25*gran),u(.006,.016),1.15);
+       if(sz>.45)dryNoise(bits,t,.022,110,420,g*.34,.0004,.007);
+       t+=delay;delay*=u(.42,.72);g*=u(.38,.66)
+     }
+   }
+ }else if(cloth){
+   const nFlaps=5+Math.floor(5*failure);let ft=u(.1,.18);
+   for(let j=0;j<nFlaps;j++){
+     if(ft>1.85)break;
+     const fg=amp*u(.28,.62)*(.48+.65*failure)/(.8+ft*1.35);
+     dryNoise(bits,ft,u(.038,.088),105,620,fg*.78,.005,.024);
+     dryNoise(bits,ft+.004,u(.016,.038),850,4400,fg*.52,.0018,.01);
+     ft+=u(.068,.18)
+   }
+ }else{
+   let scatter=(metal?10:rope?9:130);
+   for(let j=0;j<scatter*(.08+failure);j++){
+     let t=u(.05,.23)+Math.sqrt(2*u(.13,2.25)/9.81)+r()**3*.91;
+     let size=r()**2,g=u(.025,.136)*failure*(.33+size)*amp/(.64+t);
+     let delay=u(.014,.185);
+     for(let k=0;k<2;k++){
+       let h=(metal?6900:1450)*u(.78,1.3)/(1+size);
+       grain(bits,t,u(.003,.016),370,h,g,undefined,430,.00008);
+       grain(bits,t+.0004,u(.014,.051),150,430+360*size,g*.44);
+       if(earth)grain(bits,t+.003,u(.021,.11),320,1660,g*.31);
+       t+=delay;delay*=u(.35,.73);g*=u(.18,.44)
+     }
+   }
+   if(earth){
+     let soil=clamp(H*3.5);
+     for(let k=0;k<bits.length;k++)bits[k]*=1-.79*soil;
+     for(let j=0;j<20;j++)grain(bits,u(.029,.8),u(.011,.123),92,440+261*r(),soil*amp*u(.04,.19))
+   }
+ }
+ // Low support response.
+ const frameGain=(.24+.82*support)*(cloth?.52:soft?.48:1);
+ if(cloth){
+   dryNoise(frame,.005,.26,38,132,amp*.34*frameGain,.006,.085);
+   dryNoise(frame,.011,.17,102,320,amp*.22*frameGain,.004,.052);
+ }else if(wood||stone){
+   dryNoise(frame,.004,.34,38,138,amp*.38*frameGain,.006,.1);
+   dryNoise(frame,.01,.2,102,340,amp*.28*frameGain,.003,.06);
+ }else{
+   grain(frame,.005,.38,41,138,amp*.38*frameGain,[.62,1,.38,.49,.25,.21,.04,0],30,.008);
+   grain(frame,.013,.23,106,358,amp*.34*frameGain,undefined,51,.004);
+ }
+ for(let j=0;j<21;j++){
+   let off=Math.round(u(.006,.093)*F),g=R()*(cloth?.072:.088)*frameGain/(1+off/F*7),z=0;
+   for(let k=0;k<41000&&k+off<N;k++){
+     z+=.13*(front[k]+breaks[k]*(cloth?.4:wood||stone?.52:.58)+body[k]*(cloth?.16:wood||stone?.14:.12)-z);frame[k+off]+=z*g
+   }
+ }
+ const mix=new Float32Array(N);
+ let peak=0;
+ for(let j=0;j<6;j++){
+   let dc=0,bus=tracks[j],gain=p.mix[j]/100;
+   for(let i=0;i<N;i++){
+     let v=bus[i],s=.69*Math.tanh(.81*v+.105)+.31*Math.tanh(.81*v)-.69*Math.tanh(.105);
+     dc+=.0042*(s-dc);
+     bus[i]=(s-dc)*gain*Math.min(1,(N-i)/4000);mix[i]+=bus[i];
+     peak=Math.max(peak,Math.abs(bus[i]))
+   }
+ }
+ for(let v of mix)peak=Math.max(peak,Math.abs(v));
+ return {tracks,mix,peak,modes,contact,clusters};
+}
+function mono24(samples){
+ const ab=new ArrayBuffer(44+3*samples.length),d=new DataView(ab);
+ function str(i,s){for(const ch of s)d.setUint8(i++,ch.charCodeAt(0))}
+ str(0,'RIFF');d.setUint32(4,ab.byteLength-8,true);str(8,'WAVEfmt ');str(36,'data');
+ for(const [i,v] of [[16,16],[24,F],[28,3*F],[40,ab.byteLength-44]])d.setUint32(i,v,true);
+ for(const [i,v] of [[20,1],[22,1],[32,3],[34,24]])d.setUint16(i,v,true);
+ for(let i=0,p=44;i<samples.length;i++){
+   const v=samples[i];
+   if(Math.abs(v)>8388607)throw Error('PCM overload');
+   d.setUint8(p++,v);d.setUint8(p++,v>>8);d.setUint8(p++,v>>16);
+ }
+ return new Uint8Array(ab)
+}
+// ZIP32 STORE, so exports work in a local file without external libraries.
+function archive(){
+ const bytes=s=>new TextEncoder().encode(s),blocks=[],headers=[];
+ const table=Uint32Array.from({length:256},(_,q)=>{
+   for(let i=0;i<8;i++)q=(q>>>1)^((q&1)?0xedb88320:0);return q;
+ });
+ let offset=0;
+ function header(n){let buf=new Uint8Array(n),d=new DataView(buf.buffer);return {
+   buf,short:(i,v)=>d.setUint16(i,v,true),long:(i,v)=>d.setUint32(i,v,true)
+ }}
+ return {
+   add(name,data){
+    const label=bytes(name),size=label.length;
+    if(typeof data==='string')data=bytes(data);
+    let crc=-1;
+    for(let i=0;i<data.length;i++)crc=(crc>>>8)^table[(crc^data[i])&255];
+    const l=header(30+size),c=header(46+size);
+    l.long(0,0x04034b50);l.short(4,20);l.short(12,33);l.long(14,~crc);
+    l.long(18,data.length);l.long(22,data.length);l.short(26,size);l.buf.set(label,30);
+    c.long(0,0x02014b50);c.short(4,20);c.buf.set(l.buf.subarray(4,30),6);
+    c.long(42,offset);c.buf.set(label,46);headers.push(c.buf);
+    blocks.push(l.buf,data);offset+=l.buf.length+data.length;
+   },
+   finish(){
+    let end=header(22);end.long(0,0x06054b50);end.short(8,headers.length);end.short(10,headers.length);
+    end.long(12,headers.reduce((s,b)=>s+b.length,0));end.long(16,offset);
+    return new Blob([...blocks,...headers,end.buf],{type:'application/zip'})
+   }
+ }
+}
+
+function slug(s){return s.replaceAll(' ','_')}
+const scale24=8388607*10**(-1/20)-4;
+function encode(set,gain){
+ let stems=set.tracks.map(a=>Int32Array.from(a,v=>Math.round(v*gain)));
+ let combined=new Int32Array(N);
+ for(let x of stems)for(let i=0;i<N;i++)combined[i]+=x[i];
+ return {stems,combined}
+}
+function deliver(blob,name){
+ let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+async function pack(params,count,all,update){
+ let z=archive(),manifest={format:'mono PCM 24-bit 48000 Hz',frames:N,sets:[]};
+ let list=all?Object.keys(lib).map(k=>({...params,...preset(k)})):[params],total=list.length*count,j=0;
+ for(let p of list){
+   let batch=[],peak=0;
+   for(let i=0;i<count;i++){
+     let opts={...p,seed:(p.seed+104729*i)>>>0};
+     await update('Rendering '+(++j)+' / '+total+'  ·  '+p.name);
+     let shot=impact(opts);
+     peak=Math.max(peak,shot.peak);
+     batch.push({shot,opts})
+   }
+   let gain=scale24/Math.max(peak,1e-5);
+   for(let [index,{shot,opts}] of batch.entries()){
+     let id=slug(p.name)+'_V'+String(index+1).padStart(2,'0');
+     let {stems,combined}=encode(shot,gain),files=[];
+     for(let k=0;k<6;k++){
+       let file='Stems/'+slug(p.name)+'/'+id+'_'+layers[k]+'.wav';
+       z.add(file,mono24(stems[k]));files.push(file)
+     }
+     let reference='Mixes/'+id+'.wav';
+     z.add(reference,mono24(combined));manifest.sets.push({id,opts,gain,files,reference})
+   }
+ }
+ z.add('manifest.json',JSON.stringify(manifest,null,2));
+ z.add('Unreal.txt',[
+  'Shipwright / Impact Studio','Use either one mono mix or the six matching stems, never both.',
+  'Pick one variation ID per hit. Trigger all six matching files together, at unity gain.',
+  'Do not trim silence or normalize individual stems. Each set sums exactly to the reference.',
+  'One peak scale is shared per material across its variations. Adjust differences between materials in your game.',
+  'The Support layer represents the local mounting and boundary response.',
+  'Audio contains no listener distance, speed-of-sound delay or room reverb.',
+  'Mix slider order in manifest.json: Contact, Body, Fracture, Scrape, Debris, Support.',
+  'Material values are sound design presets, not engineering data.'
+ ].join('\r\n'));
+ return z.finish()
+}
+const $=id=>document.getElementById(id);
+function makeTexture(p,w=940,h=560){
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const g=c.getContext('2d'),r=random(7803+Math.floor(p.rho)),u=(a,b)=>a+r()*(b-a);
+ g.fillStyle=p.color;g.fillRect(0,0,w,h);
+ const line=(x,y,X,Y,col,d=1)=>{g.strokeStyle=col;g.lineWidth=d;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()};
+ const tone=(v)=>v>0?'rgba(255,239,206,'+v+')':'rgba(24,10,3,'+(-v)+')';
+ if(p.kind==='wood'){
+   for(let k=0;k<6;k++){
+     const top=h*k/6,hh=h/6,kn=u(.12,.89)*w;
+     g.save();g.beginPath();g.rect(0,top,w,hh);g.clip();g.fillStyle=tone(u(-.12,.15));g.fillRect(0,top,w,hh);
+     for(let j=0;j<610;j++){
+       let yy=u(-.1,1.1)*hh,start=u(-.45,.99)*w,n=u(.02,1.1)*w;
+       g.strokeStyle=tone(u(-.28,.14));g.lineWidth=u(.35,1.42);
+       g.beginPath();
+       for(let x=start;x<start+n;x+=6){
+         let a=(x-kn)/92,b=(yy-hh*.44)/20;
+         let y=top+yy+2*Math.sin(x*.014+k*7+yy*.028)+1.1*Math.sin(x*.024+k)+14*Math.tanh(b*3)*Math.exp(-a*a-b*b*.32);
+         g.lineTo(x,y+u(-.24,.24))
+       }g.stroke()
+     }
+     for(let j=0;j<8;j++){g.beginPath();g.ellipse(kn,top+hh*.44,4+j*2.4,1+j*.81,.05,0,PI*2);g.strokeStyle=tone(-u(.07,.27));g.stroke()}
+     g.restore();line(0,top,w,top,tone(-.82),4);line(0,top+3,w,top+3,tone(.36),2);
+     for(let x of [32,w-32])for(let y of [top+23,top+hh-23]){
+       g.beginPath();g.arc(x,y,5,0,PI*2);g.fillStyle='#36281e';g.fill();g.strokeStyle=tone(.3);g.lineWidth=1;g.stroke();
+       line(x-2,y-2,x+2,y-2,'#847462',2)
+     }
+   }
+ }else if(p.kind==='metal'){
+   let grad=g.createLinearGradient(0,0,w*.74,h);
+   [0,.29,.37,.52,.8,1].forEach((v,i)=>grad.addColorStop(v,tone([-.31,.17,.4,.16,-.27,.24][i])));
+   g.fillStyle=grad;g.fillRect(0,0,w,h);
+   for(let i=0;i<2800;i++){let x=r()*w,y=r()*h;line(x,y,x+u(5,225),y+u(-.7,.7),tone(u(-.094,.16)),u(.21,.84))}
+   for(let x of [31,w-31])for(let i=0;i<5;i++){
+     let y=34+i*123;g.fillStyle='#151b1f';g.beginPath();g.arc(x,y,12,0,PI*2);g.fill();
+     g.fillStyle=p.color;g.beginPath();g.arc(x-1,y-2,10,0,PI*2);g.fill();line(x-5,y-7,x+3,y-7,tone(.58),2)
+   }
+ }else if(p.name==='Brickwork'){
+   g.fillStyle='#998777';g.fillRect(0,0,w,h);
+   for(let j=0;j<7;j++)for(let i=-1;i<6;i++){
+     let x=(i+j%2*.5)*185,y=j*80;g.fillStyle=p.color;g.fillRect(x,y,176,72);g.fillStyle=tone(u(-.37,.19));g.fillRect(x,y,176,72);
+     line(x,y,x+175,y,tone(.34),3);line(x,y+71,x+175,y+71,tone(-.46),4)
+   }
+ }else if(p.kind==='rope'){
+   for(let j=0;j<11;j++)for(let i=-2;i<41;i++){
+     g.beginPath();g.ellipse(i*25,j*54+22,17,37,.76,0,2*PI);g.fillStyle=tone(-.36);g.fill();g.strokeStyle=tone(.41);g.lineWidth=3;g.stroke()
+   }
+ }else if(p.kind==='cloth'){
+   for(let y=0;y<h;y+=4)line(g,0,y,w,y,tone(y%8?-.11:.09),1.4);
+   for(let x=0;x<w;x+=5)line(g,x,0,x,h,tone(x%10?-.09:.08),1.4);
+   for(let s=1;s<5;s++){
+     const sx=w*s/5;line(g,sx,0,sx,h,tone(-.24),3);line(g,sx+3,0,sx+3,h,tone(.22),1.5);
+     for(let y=6;y<h;y+=14)line(g,sx-5,y,sx-5,y+7,tone(-.32),1.2);
+   }
+   for(let x of [28,w-28])for(let y of [28,h/2,h-28]){
+     g.beginPath();g.arc(x,y,10,0,PI*2);g.fillStyle='#5c4a32';g.fill();
+     g.beginPath();g.arc(x,y,5,0,PI*2);g.fillStyle='#191d22';g.fill();
+   }
+ }else{
+  for(let i=0;i<31000;i++){
+    let x=r()*w,y=r()*h,v=u(.4,p.name==='Granite'?6:3);
+    g.fillStyle=tone(u(-.43,.44));g.fillRect(x,y,v,v*r()*1.4)
+  }
+ }
+ const data=g.getImageData(0,0,w,h),pic=data.data;
+ for(let i=0;i<w*h;i++){
+  let v=(r()-.5)*(p.kind==='stone'||p.kind==='earth'?63:24)-31*i/w/h;
+  for(let j=0;j<3;j++)pic[4*i+j]+=v
+ }
+ g.putImageData(data,0,0);
+ return c
+}
+const textures={};
+function ctx(id){
+ const c=$(id),w=c.clientWidth,h=c.clientHeight,s=Math.min(2,devicePixelRatio);
+ if(c.width!==Math.round(w*s)||c.height!==Math.round(h*s)){c.width=w*s;c.height=h*s}
+ const g=c.getContext('2d');g.setTransform(s,0,0,s,0,0);g.clearRect(0,0,w,h);return [g,w,h]
+}
+function geometry(w,h){
+ const width=Math.min(w*.788,(h-120)*1.65),height=width*.484,slant=width*.135;
+ return {width,height,slant,x:(w-width+slant)/2,y:(h-height)*.5+14}
+}
+function line(g,x,y,X,Y,color,d=1){g.strokeStyle=color;g.lineWidth=d;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()}
+function draw(t=0){
+ const [g,w,h]=ctx('view'),p=state,{width:a,height:b,slant:c,x,y}=geometry(w,h);
+ const thick=Math.min(55,8+Math.sqrt(p.thick)*2.04),cx=x+p.x*a-c*p.y,cy=y+b*p.y;
+ let grd=g.createRadialGradient(w*.5,h*.48,2,w*.5,h*.5,w*.7);
+ grd.addColorStop(0,'#263644');grd.addColorStop(1,'#0d141c');g.fillStyle=grd;g.fillRect(0,0,w,h);
+ for(let j=0;j<h;j+=28)line(g,0,j,w,j,'#b4ddff0c');
+ for(let i=0;i<w;i+=28)line(g,i,0,i,h,'#b4ddff0c');
+ function poly(points,color){
+  g.fillStyle=color;g.beginPath();for(let p of points)g.lineTo(...p);g.closePath();g.fill()
+ }
+ g.shadowColor='#010508cc';g.shadowBlur=32;g.shadowOffsetY=26;
+ poly([[x,y],[x+a,y],[x+a-c,y+b+thick],[x-c,y+b+thick]],'#06090c');
+ g.shadowBlur=g.shadowOffsetY=0;
+ g.save();g.translate(x,y);g.transform(1,0,-c/b,1,0,0);
+ g.drawImage(textures[p.name],0,0,a,b);
+ if(vibration){
+  g.fillStyle='#081c2ed9';g.fillRect(0,0,a,b);
+  const V=packet?.modes||[],m=V.slice().sort((a,b)=>Math.abs(b.phi*b.gain)-Math.abs(a.phi*a.gain)).slice(0,19);
+  const sx=63,sy=37,q=t>0?t/48:.0023;
+  const values=new Float32Array(sx*sy);
+  for(let mode of m){
+    let factor=mode.gain*mode.phi*Math.cos(2*PI*mode.f*q)*Math.exp(-q*mode.decay);
+    for(let i=0;i<sx;i++){
+     const k=factor*Math.sin(PI*mode.i*(i+.5)/sx);
+     for(let j=0;j<sy;j++)values[i+sx*j]+=k*Math.sin(PI*mode.j*(j+.5)/sy)
+    }
+  }
+  let max=Math.max(1e-10,...values.map(Math.abs));
+  for(let i=0;i<sx;i++)for(let j=0;j<sy;j++){
+    let v=values[i+j*sx]/max;g.fillStyle=v>0?'#ffb358':'#50dcec';g.globalAlpha=Math.abs(v)**.77;
+    g.fillRect(i*a/sx,j*b/sy,a/sx-.4,b/sy-.4)
+  }
+  g.globalAlpha=1
+ }
+ g.restore();
+ for(let j=0;j<2;j++){
+  g.save();
+  if(j)g.transform(1,0,0,1,x-c,y+b);else g.transform(-c/6,b/6,0,1,x+a,y);
+  const len=j?a:6;
+  g.fillStyle=p.color;g.fillRect(0,0,len,thick);g.fillStyle=j?'#10090775':'#090a0b99';g.fillRect(0,0,len,thick);
+  g.restore()
+ }
+ // Front and left edges follow the same shear as the surface.
+ for(let i=1;i<thick;i+=2.3)line(g,x-c,y+b+i,x+a-c,y+b+i,'#110d0b35');
+ line(g,x-c,y+b,x+a-c,y+b,'#ffffff48',1.2);
+ let r=random(p.seed),R=Math.max(11,a*.04*Math.cbrt(p.weight/24)),slide=Math.sin(p.angle*PI/180);
+ if(impacted&&!vibration){
+  g.save();g.translate(cx,cy);
+  const size=R*(.77+p.force*.006);
+  g.scale(1,.72);
+  if(p.kind==='cloth'){
+   // Ragged punch-through hole with frayed weave tears instead of rigid cracks
+   g.beginPath();
+   for(let i=0;i<14;i++){
+    const ang=i*PI*2/14,rad=size*(.58+r()*.52)*(t>0?clamp(t/.018):1);
+    const px0=Math.cos(ang)*rad,py0=Math.sin(ang)*rad;
+    if(!i)g.moveTo(px0,py0);else g.lineTo(px0,py0)
+   }
+   g.closePath();g.fillStyle='#0b1016d8';g.fill();g.strokeStyle='#efe6d49c';g.lineWidth=1.4;g.stroke();
+   for(let j=0;j<5;j++){
+    const ang=(j%2?PI/2:0)+(r()-.5)*.45+(j>1?PI:0);
+    const dist=size*(1.1+r()*1.5)*p.force/100*(t>0?clamp(t/(.02+.006*j)):1);
+    const dx=Math.cos(ang),dy=Math.sin(ang);
+    line(g,dx*size*.45,dy*size*.45,dx*dist,dy*dist,'#151b22cc',2.1);
+    line(g,dx*size*.45+1.5,dy*size*.45+1.5,dx*dist+1.5,dy*dist+1.5,'#f3ead888',1.1);
+   }
+   g.restore();
+   // Soft drifting canvas shreds & lint fluttering in the air (no rigid splinters)
+   if(t>0&&t<1.2)for(let j=0;j<14;j++){
+    let angle=r()*6.28,q=t*(.55+1.1*r()),s=(.22+r()*.45)*R*.24;
+    if(q>1.2)continue;
+    let flut=Math.sin(t*13+j*2.1)*s*1.4;
+    let X=cx+(Math.cos(angle)+slide*.45)*a*.14*q+flut,Y=cy+a*(.03*Math.sin(angle)*q-.12*q+.14*q*q);
+    g.globalAlpha=clamp(1-q*.85);g.save();g.translate(X,Y);g.rotate(angle+Math.sin(t*9+j)*.7);
+    g.strokeStyle=j%2?'#efe6d4':p.color;g.lineWidth=1.3;
+    g.beginPath();g.moveTo(-s,0);g.quadraticCurveTo(0,s*.7,s,0);g.stroke();g.restore()
+   }
+  }else{
+   g.beginPath();g.arc(0,0,size*.74,0,PI*2);g.fillStyle='#130d0ba8';g.fill();
+   for(let j=0;j<8+Math.round(.16*p.breakup);j++){
+    let ang=r()*6.28,dist=size*(.86+r()*2.8)*p.force/100*(.43+p.breakup*.012);
+    let dx=Math.cos(ang),dy=Math.sin(ang)*(1-p.grain*.009);
+    if(p.kind==='metal'||p.kind==='earth')dist*=.42;
+    if(t>0)dist*=clamp(t/(.014+.002*j));
+    for(let k=1;k<=5;k++){
+     let v=(r()-.5)*size*.21;
+     line(g,dx*dist*(k-1)/5,dy*dist*(k-1)/5,dx*dist*k/5,dy*dist*k/5+v,'#20110dce',1.7-k*.21)
+    }
+   }
+   g.restore();
+   if(t>0&&t<1.2)for(let j=0;j<(p.kind==="metal"?8:p.kind==="earth"?138:22+p.breakup);j++){
+    let angle=r()*6.28,q=t*(1+2.1*r()),s=(.3+r())*R*(p.kind==='earth'?.1:.23);
+    if(q>1.2)continue;
+    let X=cx+(Math.cos(angle)+slide*.6)*a*.26*q,Y=cy+a*(.047*Math.sin(angle)*q-.39*q+.42*q*q);
+    g.globalAlpha=clamp(1-q*.82);g.save();g.translate(X,Y);g.rotate(angle*6*q);
+    g.fillStyle=j%3?p.color:'#efc18a';g.fillRect(0,0,s*(1+p.grain*.023),s*.48);g.restore()
+   }
+  }
+  g.globalAlpha=1
+ }
+ let travel=Math.min(.14+slide*.41,.96*(cx-R)/a/.54),lift=Math.max(.025,Math.min(.35,(cy-R-18)/b));g.setLineDash([6,6]);line(g,cx,cy,cx-travel*a,cy-b*lift*1.5,'#ffdfaf8c');g.setLineDash([]);
+ g.beginPath();g.arc(cx,cy,R*1.3,0,2*PI);g.strokeStyle='#ffce8e';g.lineWidth=1.5;g.stroke();
+ for(let i of [-1,1]){line(g,cx+R*.87*i,cy,cx+R*1.7*i,cy,'#ffda98',1.4);line(g,cx,cy+R*.87*i,cx,cy+R*1.7*i,'#ffda98',1.4)}
+ if(!impacted){
+   let X=cx-travel*a*.54,Y=cy-b*lift;
+   let ball=g.createRadialGradient(X-R*.38,Y-R*.46,R*.03,X,Y,R);
+   for(let [s,col] of [[0,'#a1abb4'],[.24,'#596672'],[.69,'#1c232a'],[.93,'#070b10'],[1,'#46505b']])ball.addColorStop(s,col);
+   g.fillStyle=ball;g.shadowColor='#020406a6';g.shadowBlur=14;g.shadowOffsetY=9;
+   g.beginPath();g.arc(X,Y,R,0,PI*2);g.fill();
+ }
+}
+
+let state=config('English oak'),packet=null,tab=0,vibration=false,impacted=false,pinned=null;
+let ac,monitor,node,when,playing='',timer,animation;
+const dials=[
+ [['hard','Hardness',1,100,1,''],['rho','Density',180,9800,10,' kg/m³'],['E','Elastic modulus',.02,240,.001,' GPa'],['loss','Damping',2,100,1,''],['breakup','Brittleness',0,100,1,''],['grain','Grain directionality',0,100,1,''],['thick','Thickness',8,280,1,' mm']],
+ [['weight','Cannonball',4,42,1,' lb'],['force','Impact intensity',8,100,1,'%'],['angle','Angle off normal',0,84,1,'°'],['brace','Support stiffness',0,100,1,'%'],['x','Strike X',.05,.95,.01,''],['y','Strike Y',.05,.95,.01,'']],
+ layers.map((k,i)=>[i,k,0,180,1,'%'])
+];
+function fill(el){el.style.setProperty('--pct',100*(el.value-el.min)/(el.max-el.min)+'%')}
+function settings(){
+ const target=$('settings');target.innerHTML='<div class="line"><h2>'+['Surface properties','Impact conditions','Layer levels'][tab]+'</h2><button class="minor" id="reset">Reset</button></div>';
+ $('reset').onclick=()=>{
+   let original=config(state.name);
+   if(tab===2)state.mix=original.mix;else for(let [key] of dials[tab])state[key]=original[key];
+   settings();change()
+ };
+ for(let [key,title,l,h,step,suf] of dials[tab]){
+   let holder=tab===2?state.mix:state,log=key==='E',label=document.createElement('label');
+   label.className='param';
+   label.innerHTML='<span class="line">'+title+'<output></output></span><input type="range" aria-label="'+title+'">';
+   let el=label.querySelector('input'),out=label.querySelector('output');
+   el.min=log?Math.log(l):l;el.max=log?Math.log(h):h;el.step=log?'any':step;
+   el.value=log?Math.log(holder[key]):holder[key];
+   function sync(){fill(el);out.value=holder[key]+suf}
+   el.oninput=()=>{holder[key]=log?+Math.exp(+el.value).toPrecision(3):+el.value;sync();change()};
+   sync();target.append(label)
+ }
+ let info=document.createElement('p');info.className='viewhelp';
+ info.textContent=['Hardness shapes the contact. Stiffness and density shift pitch. Damping shortens resonance. Brittleness adds fragments.','0° is a straight strike. Raise the angle for a scrape. Impact intensity is a relative audio control.','Layer levels apply before a shared peak trim. Support includes the mounting response. These same controls feed Unreal export.'][tab];
+ target.append(info)
+}
+function wave(t=0){
+ const [g,w,h]=ctx('wave'),s=playing==='A'?pinned?.packet:packet;
+ for(let i=0;i<=12;i++)line(g,i*w/12,0,i*w/12,h,'#30404c');
+ if(!s)return;
+ let k=.47*h/(s.peak||1);
+ for(let i=0;i<w;i++){
+   let m=0;for(let j=Math.floor(i*N/w);j<(i+1)*N/w;j++)m=Math.max(m,Math.abs(s.mix[j]));
+   let d=Math.max(.4,m*k);
+   line(g,i,h*.5-d,i,h*.5+d,i/w<t/3?'#ffbe75':'#75d9c9')
+ }
+ if(playing)line(g,w*t/3,0,w*t/3,h,'#fff1c3',2)
+}
+function stop(){
+ if(node){node.onended=null;node.stop();node=null}
+ cancelAnimationFrame(animation);if(packet)$('meter').textContent=packet.peak?'Ready  ·  Seed '+state.seed:'All layers silent';playing='';$('strike').innerHTML='▶ &nbsp; Strike';$('ab').textContent='Play A';wave()
+}
+async function play(mode='current',offset=0){
+ stop();if(!packet)render(false);
+ ac??=new AudioContext();await ac.resume();
+ if(node||!packet)return;
+ if(!monitor){monitor=ac.createGain();monitor.connect(ac.destination)}
+ monitor.gain.value=$('level').value/100;
+ const shot=mode==='A'?pinned.packet:packet;
+ if(!shot.peak)return;
+ let buf=ac.createBuffer(1,N,F),v=buf.getChannelData(0);
+ for(let i=0;i<N;i++)v[i]=shot.mix[i]*.89125/shot.peak;
+ node=ac.createBufferSource();node.buffer=buf;node.connect(monitor);
+ node.onended=()=>{node=null;stop();draw()};node.start(0,offset);when=ac.currentTime-offset;
+ $('meter').textContent=mode==='A'?'A · '+pinned.state.name:'Playing · '+state.name;playing=mode;if(mode==='current'){impacted=true;$('strike').textContent='■   Stop'}else $('ab').textContent='Stop A';
+ function tick(){
+   let t=ac.currentTime-when;
+   if(playing==='current')draw(t);wave(t);animation=requestAnimationFrame(tick)
+ }
+ tick()
+}
+function render(listen=false){
+ clearTimeout(timer);packet=impact(state);
+ $('contact').textContent=(packet.contact*1000).toFixed(2)+' ms';
+ $('res').textContent=packet.modes.length?Math.round(Math.min(...packet.modes.map(m=>m.f)))+' Hz':'—';
+ $('fract').textContent=packet.clusters.length;
+ // A two-pole Butterworth high-pass estimates energy above 200 Hz.
+ let w=Math.tan(PI*200/F),k=1/(1+Math.SQRT2*w+w*w),p=0,q=0,s=0,tot=0;
+ for(let x of packet.mix){
+   let y=k*x+2*(1-w*w)*k*p-(1-Math.SQRT2*w+w*w)*k*q;
+   s+=(y-2*p+q)**2;tot+=x*x;q=p;p=y
+ }
+ $('centroid').textContent=tot?(100*s/tot).toFixed(1)+'%':'—';
+ $('meter').textContent=packet.peak?'Ready  ·  Seed '+state.seed:'All layers silent';
+ $('save').disabled=$('pin').disabled=$('strike').disabled=$('unreal').disabled=!packet.peak;
+ draw();wave();if(listen)play()
+}
+function change(audition=$('auto').checked){
+ stop();packet=null;impacted=false;clearTimeout(timer);
+ $('title').textContent=state.name;$('desc').textContent=state.desc;
+ $('subtitle').textContent=state.kind+'    /    '+state.weight+' lb iron shot';
+ $('point').textContent='X '+state.x.toFixed(2)+'   Y '+state.y.toFixed(2);
+ $('meter').textContent='Rendering…';$('seed').value=state.seed;
+ $('save').disabled=$('pin').disabled=$('unreal').disabled=true;
+ draw();wave();timer=setTimeout(()=>render(audition),95)
+}
+for(let [idx,name] of Object.keys(lib).entries()){
+ let p=preset(name),texture=makeTexture(p);
+ textures[name]=texture;
+ let button=document.createElement('button');button.innerHTML='<canvas width="86" height="86"></canvas><div>'+name+'<span>'+({wood:'Timber',stone:'Masonry',metal:'Metal',earth:'Ground',rope:'Rigging',cloth:'Canvas'}[p.kind])+'</span></div>';
+ button.querySelector('canvas').getContext('2d').drawImage(texture,220,95,253,253,0,0,86,86);
+ if(!idx)button.className='on';
+ button.onclick=()=>{
+   document.querySelectorAll('#library button').forEach(x=>x.classList.toggle('on',x===button));
+   Object.assign(state,preset(name));settings();change()
+ };
+ $('library').append(button)
+}
+function tabs(id,cb){let buttons=Array.from($(id).children);buttons.forEach((b,i)=>b.onclick=()=>{
+ buttons.forEach(x=>x.classList.toggle('on',x===b));cb(i)
+})}
+tabs('tabs',i=>{tab=i;settings()});
+tabs('viewModes',i=>{vibration=!!i;$('hint').textContent=i?'Modal displacement  ·  48× slow':'Click the surface to strike';draw()});
+$('view').onpointerdown=e=>{
+ const {width,height,slant,x,y}=geometry(e.target.clientWidth,e.target.clientHeight);
+ const b=(e.offsetY-y)/height,a=(e.offsetX-x+slant*b)/width;
+ if(b<0||a<0||a>1||b>1)return;
+ state.x=+clamp(a,.05,.95).toFixed(2);state.y=+clamp(b,.05,.95).toFixed(2);
+ if(tab===1)settings();change(false);render(true)
+};
+$('wave').onclick=e=>play('current',Math.min(2.998,3*e.offsetX/e.target.clientWidth));
+$('level').oninput=()=>{fill($('level'));$('vol').value=$('level').value+'%';if(monitor)monitor.gain.value=$('level').value/100};
+fill($('level'));
+$('strike').onclick=()=>playing?stop():play();
+$('seed').onchange=()=>{state.seed=Number($('seed').value)>>>0;change()};
+$('vary').onclick=()=>{state.seed=Math.floor(Math.random()*1e9);change(true)};
+$('pin').onclick=()=>{stop();pinned={state:structuredClone(state),packet};$('saved').textContent='A · '+state.name;$('ab').disabled=false};
+$('ab').onclick=()=>playing==='A'?stop():play('A');
+$('save').onclick=()=>{
+ const x=encode(packet,scale24/packet.peak);
+ deliver(new Blob([mono24(x.combined)],{type:'audio/wav'}),slug(state.name)+'_'+state.seed+'.wav')
+};
+const box=$('export');
+function summary(){
+ let count=+$('count').value*($('scope').selectedIndex?Object.keys(lib).length:1);
+ $('summary').textContent=count*6+' stems + '+count+' mixes · '+Math.round(count*3.024)+' MB · 48 kHz / 24-bit mono'
+}
+$('count').onchange=$('scope').onchange=summary;
+$('unreal').onclick=()=>{stop();summary();$('notice').textContent='';box.showModal()};
+$('close').onclick=()=>box.close();
+box.oncancel=e=>{if($('package').disabled)e.preventDefault()};
+$('package').onclick=async()=>{
+ const els=[$('count'),$('scope'),$('package'),$('close')];els.forEach(e=>e.disabled=true);
+ try{
+   let all=!!$('scope').selectedIndex;
+   const blob=await pack(structuredClone(state),+$('count').value,all,async msg=>{
+    $('notice').textContent=msg;await new Promise(done=>setTimeout(done,15))
+   });
+   deliver(blob,'Shipwright_'+(all?'Materials':slug(state.name))+'_'+state.seed+'.zip');
+   $('notice').textContent='ZIP ready · '+(blob.size/1e6).toFixed(1)+' MB'
+ }catch(e){$('notice').textContent=e.message}
+ finally{els.forEach(e=>e.disabled=false)}
+};
+onkeydown=e=>{
+ if(box.open||e.target.tagName==='INPUT'||e.repeat)return;
+ if(e.code==='Space'){e.preventDefault();$('strike').click()}
+ if(e.code==='KeyN')$('vary').click()
+};
+new ResizeObserver(()=>{draw();wave()}).observe($('work'));
+settings();change(false);render()
+</script></html>
