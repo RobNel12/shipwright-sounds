@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shipwright — Adaptive Baroque Chamber &amp; Telemetry Score Engine</title>
+<style>
+:root {
+  --bg: #0b1117;
+  --panel: #121b24;
+  --panel-alt: #172330;
+  --border: #263849;
+  --brass: #c89f5d;
+  --brass-dim: #8a6d3b;
+  --text: #e4ecf2;
+  --muted: #8ca0b3;
+  --accent: #4aa3ba;
+  --danger: #d95b5b;
+  --good: #5cb88a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: radial-gradient(circle at top, #13202c 0%, var(--bg) 70%);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 16px;
+}
+.app {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--brass);
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+.title-group h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+.title-group p {
+  margin: 3px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.btn-primary {
+  background: linear-gradient(180deg, #d7af6c, #a97f3e);
+  color: #0b1117;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.1s, filter 0.15s;
+}
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary.active {
+  background: linear-gradient(180deg, #5cb88a, #3b8a62);
+  color: #07130d;
+}
+.btn {
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 11px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.btn:hover { border-color: var(--brass); }
+.btn.active {
+  background: rgba(200, 159, 93, 0.18);
+  border-color: var(--brass);
+  color: var(--brass);
+  font-weight: 600;
+}
+.btn.danger:hover { border-color: var(--danger); color: #ffb3b3; }
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.panel h2 {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--brass);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+canvas {
+  width: 100%;
+  height: 180px;
+  display: block;
+  background: #080d12;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.slider-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 56px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+  font-size: 0.82rem;
+}
+.slider-row label { color: var(--text); }
+.slider-row span { text-align: right; color: var(--brass); font-variant-numeric: tabular-nums; font-size: 0.78rem; }
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--brass);
+  cursor: pointer;
+}
+.mixer-row {
+  display: grid;
+  grid-template-columns: 12px 155px 1fr 44px 46px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+}
+.led {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #233240;
+  transition: background 0.1s, box-shadow 0.1s;
+}
+.led.on {
+  background: var(--good);
+  box-shadow: 0 0 7px var(--good);
+}
+.led.warn {
+  background: var(--brass);
+  box-shadow: 0 0 7px var(--brass);
+}
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.hud strong { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-group">
+      <h1>Shipwright — Adaptive Baroque Chamber &amp; Telemetry Score Engine</h1>
+      <p>Procedural Period Instruments · Oak Hull Band Carve (180–420 Hz) · Stress Ducking</p>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <button id="pitchBtn" class="btn active">A = 415 Hz (Baroque)</button>
+      <button id="carveBtn" class="btn active">Oak Carve ON</button>
+      <button id="reverbBtn" class="btn active">Cabin Dry Wood</button>
+      <button id="toggleScore" class="btn-primary">Engage Score Engine</button>
+    </div>
+  </header>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h2>Swell &amp; Structural Stress Telemetry <span id="duckBadge" style="color:var(--good);">SCORE CLEAR</span></h2>
+      <canvas id="telemetryCanvas" width="540" height="180"></canvas>
+      <div class="chip-row" style="margin-top:10px;">
+        <button class="btn" id="sigBell">Ship's Bell</button>
+        <button class="btn" id="sigPipe">Boatswain's Pipe</button>
+        <button class="btn" id="sigQuarters">Beat to Quarters</button>
+        <button class="btn danger" id="sigRogue">Rogue Wave Impact</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>FFT Spectrum (Shaded = 180–420 Hz Oak Hull Band)</h2>
+      <canvas id="scoreSpecCanvas" width="540" height="180"></canvas>
+      <div class="hud">
+        <span>State: <strong id="hudState">Port &amp; Civilization</strong></span>
+        <span>Watch: <strong id="hudWatch">Forenoon</strong></span>
+        <span>Ducking: <strong id="hudDuck">0%</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Catalog Presets &amp; Simulation States</h2>
+    <div class="chip-row" id="scorePresetRow" style="margin-bottom:10px;"></div>
+    <div class="chip-row" id="simStateRow"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h2>Live Vessel Telemetry</h2>
+      <div class="slider-row"><label>Structural Stress</label><input id="stressSl" type="range" min="0" max="100" value="20"><span id="valStress">20%</span></div>
+      <div class="slider-row"><label>Hull Age &amp; Moisture</label><input id="ageSl" type="range" min="0" max="100" value="35"><span id="valAge">35%</span></div>
+      <div class="slider-row"><label>Port Prosperity</label><input id="prospSl" type="range" min="0" max="100" value="75"><span id="valProsp">75%</span></div>
+      <div class="slider-row"><label>Master Volume</label><input id="scoreMaster" type="range" min="0" max="1" step="0.01" value="0.75"><span id="valMaster">75%</span></div>
+      <div class="chip-row" id="watchRow" style="margin-top:8px;"></div>
+    </div>
+    <div class="panel">
+      <h2>6-Channel Chamber &amp; Hull Stem Mixer</h2>
+      <div id="stemMixer"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STEMS = [
+  { id: 'theorbo', name: 'Theorbo / Bass Lute', val: 0.75 },
+  { id: 'harpsichord', name: 'Harpsichord', val: 0.65 },
+  { id: 'cello', name: 'Gut-String Cello', val: 0.70 },
+  { id: 'flute', name: 'Wooden Traverso Flute', val: 0.55 },
+  { id: 'fife', name: 'Military Fife & Snare', val: 0.0 },
+  { id: 'hull', name: 'Companion Hull & Ocean', val: 0.35 }
+];
+
+const SIM_STATES = ['Port & Civilization', 'Shipyard & Logistics', 'Open-Sea Voyaging', 'Survival & Hardship', 'Naval Combat', 'Storm Aftermath'];
+const WATCHES = ['Middle (00-04)', 'Morning (04-08)', 'Forenoon (08-12)', 'Afternoon (12-16)', 'Dog Watch (16-20)', 'First (20-24)'];
+const PRESETS = [
+  { name: "Cartographer's Study", sim: 0, watch: 2, stress: 10, age: 20, prosp: 85, reverb: 'cabin', carve: true, stems: [0.75, 0.75, 0.45, 0.35, 0.0, 0.0] },
+  { name: 'Middle Watch Solitude', sim: 2, watch: 0, stress: 25, age: 40, prosp: 30, reverb: 'deck', carve: true, stems: [0.25, 0.0, 0.75, 0.60, 0.0, 0.45] },
+  { name: 'Doldrums Rationing', sim: 3, watch: 3, stress: 50, age: 80, prosp: 15, reverb: 'cabin', carve: true, stems: [0.35, 0.0, 0.35, 0.25, 0.0, 0.70] },
+  { name: 'Beat to Quarters', sim: 4, watch: 4, stress: 45, age: 50, prosp: 50, reverb: 'deck', carve: true, stems: [0.30, 0.0, 0.45, 0.0, 0.85, 0.40] }
+];
+
+const st = {
+  running: false, baroque: true, carve: true, reverb: 'cabin',
+  sim: 0, watch: 2, stress: 20, age: 35, prosp: 75, master: 0.75,
+  stems: [0.75, 0.65, 0.70, 0.55, 0.0, 0.35],
+  muted: [false,false,false,false,false,false],
+  step: 0, rogueCut: 0, phase: 0, activity: [0,0,0,0,0,0]
+};
+
+// D Dorian scale MIDI notes
+const SCALE = [50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 72, 74];
+let ctx, masterGain, musicBus, hullBus, carveEq, conv, wetGain, analyser, timer;
+
+function midiToHz(m) {
+  const ref = st.baroque ? 415 : 440;
+  const detune = (st.age / 100) * (Math.random() - 0.5) * 0.22;
+  return ref * Math.pow(2, (m + detune - 69) / 12);
+}
+
+function makeIR(sec, damp) {
+  const len = Math.floor(ctx.sampleRate * sec);
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, damp);
+    }
+  }
+  return buf;
+}
+
+function initAudio() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = ctx.createGain(); masterGain.gain.value = st.master;
+  musicBus = ctx.createGain(); musicBus.gain.value = 1;
+  hullBus = ctx.createGain(); hullBus.gain.value = 1;
+
+  carveEq = ctx.createBiquadFilter();
+  carveEq.type = 'peaking'; carveEq.frequency.value = 285; carveEq.Q.value = 1.4;
+  carveEq.gain.value = st.carve ? -9 : 0;
+
+  conv = ctx.createConvolver(); conv.buffer = makeIR(1.1, 3.0);
+  wetGain = ctx.createGain(); wetGain.gain.value = 0.28;
+
+  const comp = ctx.createDynamicsCompressor();
+  analyser = ctx.createAnalyser(); analyser.fftSize = 512;
+
+  musicBus.connect(carveEq);
+  carveEq.connect(comp);
+  carveEq.connect(conv); conv.connect(wetGain); wetGain.connect(comp);
+  hullBus.connect(comp);
+  comp.connect(masterGain); masterGain.connect(analyser); analyser.connect(ctx.destination);
+
+  // Companion ocean & oak bed
+  const buf = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < d.length; i++) { last = (last + 0.02 * (Math.random()*2-1)) / 1.02; d[i] = last * 2.5; }
+  const bed = ctx.createBufferSource(); bed.buffer = buf; bed.loop = true;
+  const bedFilt = ctx.createBiquadFilter(); bedFilt.type = 'bandpass'; bedFilt.frequency.value = 290; bedFilt.Q.value = 1.2;
+  const bedGain = ctx.createGain(); bedGain.gain.value = 0.2;
+  bed.connect(bedFilt); bedFilt.connect(bedGain); bedGain.connect(hullBus);
+  bed.start();
+  st.bedGain = bedGain;
+}
+
+function playPluck(freq, vol, bright, dur) {
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const filt = ctx.createBiquadFilter();
+  const g = ctx.createGain();
+  osc.type = bright ? 'sawtooth' : 'triangle';
+  osc.frequency.setValueAtTime(freq, now);
+  filt.type = 'lowpass';
+  filt.frequency.setValueAtTime(bright ? 3600 : 1200, now);
+  filt.frequency.exponentialRampToValueAtTime(320, now + dur);
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(vol, now + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+  osc.connect(filt); filt.connect(g); g.connect(musicBus);
+  osc.start(now); osc.stop(now + dur + 0.05);
+}
+
+function playBowed(freq, vol, dur) {
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const filt = ctx.createBiquadFilter();
+  const g = ctx.createGain();
+  osc.type = 'sawtooth'; osc.frequency.value = freq;
+  filt.type = 'lowpass'; filt.frequency.value = 1100 - st.age * 5; filt.Q.value = 2.2;
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(vol, now + 0.35);
+  g.gain.linearRampToValueAtTime(vol * 0.7, now + dur * 0.7);
+  g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  osc.connect(filt); filt.connect(g); g.connect(musicBus);
+  osc.start(now); osc.stop(now + dur + 0.05);
+}
+
+function playFlute(freq, vol, dur) {
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine'; osc.frequency.value = freq;
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(vol, now + 0.14);
+  g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  osc.connect(g); g.connect(musicBus);
+  osc.start(now); osc.stop(now + dur + 0.05);
+}
+
+function playSnare(vol) {
+  const now = ctx.currentTime;
+  const len = Math.floor(ctx.sampleRate * 0.14);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.exp(-i / (ctx.sampleRate * 0.035));
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400;
+  const g = ctx.createGain(); g.gain.value = vol;
+  src.connect(f); f.connect(g); g.connect(musicBus);
+  src.start(now);
+}
+
+function triggerSignal(type) {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  if (type === 'bell') {
+    [520, 1045, 1590, 2110].forEach((f, idx) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.22 / (idx + 1), now);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 2.4 / (idx + 1));
+      o.connect(g); g.connect(hullBus); o.start(now); o.stop(now + 2.6);
+    });
+  } else if (type === 'pipe') {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(1900, now);
+    o.frequency.linearRampToValueAtTime(2950, now + 0.35);
+    o.frequency.linearRampToValueAtTime(2400, now + 0.9);
+    g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.18, now + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+    o.connect(g); g.connect(hullBus); o.start(now); o.stop(now + 1.05);
+  } else if (type === 'quarters') {
+    for (let i = 0; i < 8; i++) setTimeout(() => playSnare(0.32), i * 110);
+  } else if (type === 'rogue') {
+    st.rogueCut = 3.5;
+    const len = Math.floor(ctx.sampleRate * 2.2);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.exp(-i / (ctx.sampleRate * 0.6));
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420;
+    const g = ctx.createGain(); g.gain.value = 0.85;
+    src.connect(f); f.connect(g); g.connect(hullBus); src.start(now);
+  }
+}
+
+function stepSequencer() {
+  if (!st.running || !ctx) return;
+  const s = st.step++;
+  const density = st.sim === 0 ? 0.5 + (st.prosp / 200) : st.sim === 1 ? 0.55 : st.sim === 2 ? 0.3 : st.sim === 3 ? 0.18 : st.sim === 4 ? 0.85 : 0.25;
+  const bassNotes = [38, 41, 45, 43];
+  const root = bassNotes[Math.floor(s / 4) % bassNotes.length];
+
+  if (!st.muted[0] && st.stems[0] > 0.02 && (s % 2 === 0) && Math.random() < density + 0.2) {
+    playPluck(midiToHz(root), st.stems[0] * 0.24, false, 1.4);
+    st.activity[0] = 1;
+  }
+  if (!st.muted[1] && st.stems[1] > 0.02 && st.sim <= 1 && Math.random() < density) {
+    const n = SCALE[Math.floor(Math.random() * 8)];
+    playPluck(midiToHz(n), st.stems[1] * 0.14, true, 0.75);
+    st.activity[1] = 1;
+  }
+  if (!st.muted[2] && st.stems[2] > 0.02 && (s % 4 === 0) && Math.random() < density + 0.3) {
+    const n = SCALE[Math.floor(Math.random() * 6)];
+    playBowed(midiToHz(n - 12), st.stems[2] * 0.18, 2.2);
+    st.activity[2] = 1;
+  }
+  if (!st.muted[3] && st.stems[3] > 0.02 && (s % 3 === 0) && Math.random() < density) {
+    const n = SCALE[6 + Math.floor(Math.random() * 7)];
+    playFlute(midiToHz(n + 12), st.stems[3] * 0.13, 1.3);
+    st.activity[3] = 1;
+  }
+  if (!st.muted[4] && st.stems[4] > 0.02 && st.sim === 4) {
+    playSnare(st.stems[4] * (s % 2 === 0 ? 0.28 : 0.14));
+    if (s % 2 === 0) playFlute(midiToHz(SCALE[8 + (s % 5)] + 12), st.stems[4] * 0.12, 0.4);
+    st.activity[4] = 1;
+  }
+}
+
+// Build UI
+const presetRow = document.getElementById('scorePresetRow');
+PRESETS.forEach(p => {
+  const b = document.createElement('button');
+  b.className = 'btn'; b.textContent = p.name;
+  b.onclick = () => {
+    st.sim = p.sim; st.watch = p.watch; st.stress = p.stress; st.age = p.age; st.prosp = p.prosp;
+    st.reverb = p.reverb; st.carve = p.carve; st.stems = [...p.stems];
+    document.getElementById('stressSl').value = p.stress;
+    document.getElementById('ageSl').value = p.age;
+    document.getElementById('prospSl').value = p.prosp;
+    p.stems.forEach((v, i) => {
+      document.getElementById(`stSl${i}`).value = v;
+      document.getElementById(`stVal${i}`).textContent = Math.round(v*100) + '%';
+    });
+    syncUI();
+  };
+  presetRow.appendChild(b);
+});
+
+const simRow = document.getElementById('simStateRow');
+SIM_STATES.forEach((name, idx) => {
+  const b = document.createElement('button');
+  b.className = 'btn' + (idx === 0 ? ' active' : '');
+  b.textContent = name;
+  b.onclick = () => { st.sim = idx; syncUI(); };
+  simRow.appendChild(b);
+});
+
+const watchRow = document.getElementById('watchRow');
+WATCHES.forEach((w, idx) => {
+  const b = document.createElement('button');
+  b.className = 'btn' + (idx === 2 ? ' active' : '');
+  b.textContent = w;
+  b.onclick = () => { st.watch = idx; syncUI(); };
+  watchRow.appendChild(b);
+});
+
+const stemMixer = document.getElementById('stemMixer');
+STEMS.forEach((s, i) => {
+  const row = document.createElement('div');
+  row.className = 'mixer-row';
+  row.innerHTML = `<div class="led" id="sled${i}"></div>
+    <label>${s.name}</label>
+    <input type="range" id="stSl${i}" min="0" max="1" step="0.01" value="${s.val}">
+    <span id="stVal${i}" style="text-align:right;color:var(--brass);">${Math.round(s.val*100)}%</span>
+    <button class="btn" id="stMute${i}" style="padding:3px 6px;">M</button>`;
+  stemMixer.appendChild(row);
+  row.querySelector(`#stSl${i}`).oninput = e => {
+    st.stems[i] = parseFloat(e.target.value);
+    document.getElementById(`stVal${i}`).textContent = Math.round(st.stems[i]*100) + '%';
+  };
+  row.querySelector(`#stMute${i}`).onclick = e => {
+    st.muted[i] = !st.muted[i];
+    e.target.classList.toggle('active', st.muted[i]);
+  };
+});
+
+function syncUI() {
+  document.getElementById('valStress').textContent = st.stress + '%';
+  document.getElementById('valAge').textContent = st.age + '%';
+  document.getElementById('valProsp').textContent = st.prosp + '%';
+  document.getElementById('valMaster').textContent = Math.round(st.master*100) + '%';
+  document.getElementById('hudState').textContent = SIM_STATES[st.sim];
+  document.getElementById('hudWatch').textContent = WATCHES[st.watch];
+  document.querySelectorAll('#simStateRow .btn').forEach((b,i) => b.classList.toggle('active', i === st.sim));
+  document.querySelectorAll('#watchRow .btn').forEach((b,i) => b.classList.toggle('active', i === st.watch));
+  document.getElementById('carveBtn').textContent = st.carve ? 'Oak Carve ON' : 'Oak Carve OFF';
+  document.getElementById('carveBtn').classList.toggle('active', st.carve);
+  document.getElementById('reverbBtn').textContent = st.reverb === 'cabin' ? 'Cabin Dry Wood' : 'Quarterdeck Open Air';
+  if (carveEq) carveEq.gain.setTargetAtTime(st.carve ? -9 : 0, ctx.currentTime, 0.1);
+  if (wetGain) wetGain.gain.setTargetAtTime(st.reverb === 'cabin' ? 0.24 : 0.42, ctx.currentTime, 0.15);
+}
+
+document.getElementById('stressSl').oninput = e => { st.stress = +e.target.value; syncUI(); };
+document.getElementById('ageSl').oninput = e => { st.age = +e.target.value; syncUI(); };
+document.getElementById('prospSl').oninput = e => { st.prosp = +e.target.value; syncUI(); };
+document.getElementById('scoreMaster').oninput = e => {
+  st.master = +e.target.value; syncUI();
+  if (masterGain && st.running) masterGain.gain.setTargetAtTime(st.master, ctx.currentTime, 0.08);
+};
+document.getElementById('pitchBtn').onclick = e => {
+  st.baroque = !st.baroque;
+  e.target.textContent = st.baroque ? 'A = 415 Hz (Baroque)' : 'A = 440 Hz (Modern)';
+  e.target.classList.toggle('active', st.baroque);
+};
+document.getElementById('carveBtn').onclick = () => { st.carve = !st.carve; syncUI(); };
+document.getElementById('reverbBtn').onclick = () => { st.reverb = st.reverb === 'cabin' ? 'deck' : 'cabin'; syncUI(); };
+document.getElementById('sigBell').onclick = () => triggerSignal('bell');
+document.getElementById('sigPipe').onclick = () => triggerSignal('pipe');
+document.getElementById('sigQuarters').onclick = () => triggerSignal('quarters');
+document.getElementById('sigRogue').onclick = () => triggerSignal('rogue');
+
+document.getElementById('toggleScore').onclick = async e => {
+  if (!ctx) initAudio();
+  if (ctx.state === 'suspended') await ctx.resume();
+  st.running = !st.running;
+  e.target.textContent = st.running ? 'Disengage Score Engine' : 'Engage Score Engine';
+  e.target.classList.toggle('active', st.running);
+  masterGain.gain.setTargetAtTime(st.running ? st.master : 0, ctx.currentTime, 0.15);
+  if (st.running) {
+    clearInterval(timer);
+    timer = setInterval(stepSequencer, 440);
+  } else clearInterval(timer);
+};
+
+const tCan = document.getElementById('telemetryCanvas'), tCtx = tCan.getContext('2d');
+const sCan = document.getElementById('scoreSpecCanvas'), sCtx = sCan.getContext('2d');
+
+function draw() {
+  st.phase += 0.03;
+  st.rogueCut = Math.max(0, st.rogueCut - 0.016);
+
+  const duckFrac = st.rogueCut > 0 ? 1 : Math.max(0, (st.stress - 55) / 45);
+  document.getElementById('hudDuck').textContent = Math.round(duckFrac * 100) + '%';
+  const badge = document.getElementById('duckBadge');
+  badge.textContent = st.rogueCut > 0 ? 'ROGUE WAVE HARD-CUT' : duckFrac > 0 ? 'STRESS DUCKING ACTIVE' : 'SCORE CLEAR';
+  badge.style.color = duckFrac > 0 ? 'var(--danger)' : 'var(--good)';
+
+  if (ctx && st.running) {
+    musicBus.gain.setTargetAtTime(1 - duckFrac * 0.92, ctx.currentTime, 0.12);
+    if (st.bedGain) st.bedGain.gain.setTargetAtTime(st.muted[5] ? 0 : st.stems[5] * 0.45, ctx.currentTime, 0.12);
+  }
+
+  st.activity.forEach((a, i) => {
+    st.activity[i] = Math.max(0, a - 0.05);
+    const led = document.getElementById(`sled${i}`);
+    led.className = 'led' + (a > 0.2 || (i === 5 && st.running && !st.muted[5] && st.stems[5] > 0.05) ? ' on' : '');
+  });
+
+  // Telemetry Wave
+  tCtx.fillStyle = '#071018'; tCtx.fillRect(0,0,tCan.width,tCan.height);
+  tCtx.strokeStyle = 'rgba(217,91,91,0.35)'; tCtx.setLineDash([4,4]);
+  const threshY = tCan.height * (1 - 0.55);
+  tCtx.beginPath(); tCtx.moveTo(0, threshY); tCtx.lineTo(tCan.width, threshY); tCtx.stroke();
+  tCtx.setLineDash([]);
+  tCtx.strokeStyle = '#c89f5d'; tCtx.lineWidth = 2;
+  tCtx.beginPath();
+  for (let x = 0; x < tCan.width; x += 4) {
+    const y = tCan.height * (1 - st.stress/100) + Math.sin(x * 0.025 + st.phase) * 18;
+    x === 0 ? tCtx.moveTo(x, y) : tCtx.lineTo(x, y);
+  }
+  tCtx.stroke();
+
+  // Spectrum + Oak Band
+  sCtx.fillStyle = '#071018'; sCtx.fillRect(0,0,sCan.width,sCan.height);
+  sCtx.fillStyle = 'rgba(200,159,93,0.12)';
+  sCtx.fillRect(42, 0, 86, sCan.height);
+  sCtx.fillStyle = '#c89f5d'; sCtx.font = '10px sans-serif';
+  sCtx.fillText('180–420 Hz Oak Band', 46, 14);
+  if (analyser && st.running) {
+    const bins = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(bins);
+    const bw = sCan.width / 64;
+    for (let i = 0; i < 64; i++) {
+      const v = bins[i] / 255;
+      const h = v * (sCan.height - 22);
+      sCtx.fillStyle = '#4aa3ba';
+      sCtx.fillRect(i * bw + 1, sCan.height - h, bw - 2, h);
+    }
+  }
+  requestAnimationFrame(draw);
+}
+syncUI();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

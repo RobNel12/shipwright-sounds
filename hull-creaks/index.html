@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shipwright — 18th-Century Oak Hull Creak Synthesizer</title>
+<style>
+:root {
+  --bg: #0b1117;
+  --panel: #121b24;
+  --panel-alt: #172330;
+  --border: #263849;
+  --brass: #c89f5d;
+  --brass-dim: #8a6d3b;
+  --text: #e4ecf2;
+  --muted: #8ca0b3;
+  --accent: #4aa3ba;
+  --danger: #d95b5b;
+  --good: #5cb88a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: radial-gradient(circle at top, #13202c 0%, var(--bg) 70%);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 16px;
+}
+.app {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--brass);
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+.title-group h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+.title-group p {
+  margin: 3px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.btn-primary {
+  background: linear-gradient(180deg, #d7af6c, #a97f3e);
+  color: #0b1117;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.1s, filter 0.15s;
+}
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary.active {
+  background: linear-gradient(180deg, #5cb88a, #3b8a62);
+  color: #07130d;
+}
+.btn {
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 11px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.btn:hover { border-color: var(--brass); }
+.btn.active {
+  background: rgba(200, 159, 93, 0.18);
+  border-color: var(--brass);
+  color: var(--brass);
+  font-weight: 600;
+}
+.btn.danger:hover { border-color: var(--danger); color: #ffb3b3; }
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.panel h2 {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--brass);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+canvas {
+  width: 100%;
+  height: 180px;
+  display: block;
+  background: #080d12;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.slider-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 56px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+  font-size: 0.82rem;
+}
+.slider-row label { color: var(--text); }
+.slider-row span { text-align: right; color: var(--brass); font-variant-numeric: tabular-nums; font-size: 0.78rem; }
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--brass);
+  cursor: pointer;
+}
+.mixer-row {
+  display: grid;
+  grid-template-columns: 12px 155px 1fr 44px 46px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+}
+.led {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #233240;
+  transition: background 0.1s, box-shadow 0.1s;
+}
+.led.on {
+  background: var(--good);
+  box-shadow: 0 0 7px var(--good);
+}
+.led.warn {
+  background: var(--brass);
+  box-shadow: 0 0 7px var(--brass);
+}
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.hud strong { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-group">
+      <h1>Shipwright — 18th-Century Oak Hull Creak Synthesizer</h1>
+      <p>6-Zone Stribeck Stick-Slip Tribology · 4-Mode Inharmonic Oak Resonators · Moisture &amp; Age DSP</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button id="ambToggle" class="btn active">Water-Slap Ambience ON</button>
+      <button id="toggleCreak" class="btn-primary">Engage Audio</button>
+    </div>
+  </header>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h2>Candlelit Midship Blueprint &amp; 6 Structural Zones</h2>
+      <canvas id="bpCanvas" width="540" height="180"></canvas>
+      <div class="chip-row" style="margin-top:10px;">
+        <button class="btn danger" id="cRogue">Rogue Wave Impulse</button>
+        <button class="btn danger" id="cSquall">Sudden Squall</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Oak Tribology &amp; Hull Parameters</h2>
+      <div class="slider-row"><label>Wood Moisture</label><input id="moistSl" type="range" min="0" max="100" value="50"><span id="valMoist">50%</span></div>
+      <div class="slider-row"><label>Hull Age</label><input id="hAgeSl" type="range" min="0" max="100" value="45"><span id="valHAge">45%</span></div>
+      <div class="slider-row"><label>Sea State Load</label><input id="seaSl" type="range" min="10" max="100" value="55"><span id="valSea">55%</span></div>
+      <div class="slider-row"><label>Master Volume</label><input id="cMaster" type="range" min="0" max="1" step="0.01" value="0.78"><span id="valCMaster">78%</span></div>
+      <div class="chip-row" id="cPresetRow" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>6-Zone Stick-Slip Load Bias</h2>
+    <div id="zoneMixer"></div>
+  </div>
+</div>
+
+<script>
+const ZONES = [
+  { name: 'Mainmast Step', base: 145, val: 0.70, x: 270, y: 122 },
+  { name: 'Deck Beams & Hanging Knees', base: 235, val: 0.65, x: 215, y: 74 },
+  { name: 'Hull Planking & Oakum Seams', base: 195, val: 0.75, x: 335, y: 112 },
+  { name: 'Standing Rigging', base: 340, val: 0.45, x: 270, y: 34 },
+  { name: 'Keel & Bilge Timbers', base: 115, val: 0.70, x: 270, y: 148 },
+  { name: 'Sternpost / Rudder Pintles', base: 170, val: 0.50, x: 350, y: 140 }
+];
+
+const CPRESETS = [
+  { name: 'Freshly Launched Frigate', moist: 30, age: 15, sea: 45, amb: true, z: [0.60, 0.70, 0.55, 0.50, 0.50, 0.45] },
+  { name: 'Waterlogged East Indiaman', moist: 80, age: 85, sea: 62, amb: true, z: [0.65, 0.65, 0.90, 0.35, 0.95, 0.60] },
+  { name: 'Heeling Under Full Sail', moist: 50, age: 45, sea: 70, amb: false, z: [0.90, 0.85, 0.60, 0.90, 0.50, 0.45] },
+  { name: 'Following Sea Rudder Strain', moist: 65, age: 70, sea: 65, amb: true, z: [0.55, 0.55, 0.65, 0.35, 0.70, 0.95] }
+];
+
+const cs = {
+  running: false, amb: true, moist: 50, age: 45, sea: 55, master: 0.78,
+  z: [0.70, 0.65, 0.75, 0.45, 0.70, 0.50],
+  muted: [false,false,false,false,false,false],
+  slip: [0,0,0,0,0,0],
+  t: 0, impulse: 0
+};
+
+let ctx, masterGain, ambGain, conv;
+
+function initCreakAudio() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = ctx.createGain(); masterGain.gain.value = 0;
+  const comp = ctx.createDynamicsCompressor();
+
+  // Wooden hull convolution IR
+  const irLen = Math.floor(ctx.sampleRate * 0.9);
+  const ir = ctx.createBuffer(2, irLen, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c);
+    for (let i = 0; i < irLen; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/irLen, 3.2);
+  }
+  conv = ctx.createConvolver(); conv.buffer = ir;
+  const wet = ctx.createGain(); wet.gain.value = 0.28;
+
+  conv.connect(wet); wet.connect(comp);
+  comp.connect(masterGain); masterGain.connect(ctx.destination);
+  cs.comp = comp;
+
+  // Optional water-slap ambience
+  const nb = ctx.createBuffer(2, ctx.sampleRate * 4, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = nb.getChannelData(c); let l = 0;
+    for (let i = 0; i < d.length; i++) { l = (l + 0.025*(Math.random()*2-1))/1.025; d[i] = l * 2.1; }
+  }
+  const src = ctx.createBufferSource(); src.buffer = nb; src.loop = true;
+  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520;
+  ambGain = ctx.createGain(); ambGain.gain.value = cs.amb ? 0.22 : 0;
+  src.connect(f); f.connect(ambGain); ambGain.connect(comp); src.start();
+}
+
+// 4-mode inharmonic oak resonator burst
+function exciteZone(idx, energy) {
+  if (!ctx || !cs.running || cs.muted[idx] || cs.z[idx] < 0.03) return;
+  const now = ctx.currentTime;
+  const moistShift = 1 - (cs.moist / 100) * 0.28;
+  const ageGroan = 0.22 + (cs.age / 100) * 0.65;
+  const f0 = ZONES[idx].base * moistShift;
+  const modes = [1.0, 1.58, 2.31, 3.47];
+  const pan = ctx.createStereoPanner();
+  pan.pan.value = (idx - 2.5) * 0.22;
+  pan.connect(cs.comp); pan.connect(conv);
+
+  modes.forEach((m, mi) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = mi === 0 ? 'sawtooth' : 'triangle';
+    o.frequency.setValueAtTime(f0 * m, now);
+    o.frequency.exponentialRampToValueAtTime(f0 * m * (0.82 + Math.random()*0.14), now + ageGroan);
+    const amp = (cs.z[idx] * energy * 0.12) / (mi + 1);
+    g.gain.setValueAtTime(0.0008, now);
+    g.gain.linearRampToValueAtTime(amp, now + 0.025 + mi * 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + ageGroan);
+    o.connect(g); g.connect(pan);
+    o.start(now); o.stop(now + ageGroan + 0.05);
+  });
+  cs.slip[idx] = 1.0;
+}
+
+// Build UI
+const cPresetRow = document.getElementById('cPresetRow');
+CPRESETS.forEach(p => {
+  const b = document.createElement('button');
+  b.className = 'btn'; b.textContent = p.name;
+  b.onclick = () => {
+    cs.moist = p.moist; cs.age = p.age; cs.sea = p.sea; cs.amb = p.amb; cs.z = [...p.z];
+    document.getElementById('moistSl').value = p.moist;
+    document.getElementById('hAgeSl').value = p.age;
+    document.getElementById('seaSl').value = p.sea;
+    p.z.forEach((v, i) => {
+      document.getElementById(`zm${i}`).value = v;
+      document.getElementById(`zmv${i}`).textContent = Math.round(v*100) + '%';
+    });
+    syncCreakUI();
+  };
+  cPresetRow.appendChild(b);
+});
+
+const zoneMixer = document.getElementById('zoneMixer');
+ZONES.forEach((z, i) => {
+  const row = document.createElement('div');
+  row.className = 'mixer-row';
+  row.innerHTML = `<div class="led" id="zled${i}"></div>
+    <label>${z.name}</label>
+    <input type="range" id="zm${i}" min="0" max="1" step="0.01" value="${z.val}">
+    <span id="zmv${i}" style="text-align:right;color:var(--brass);">${Math.round(z.val*100)}%</span>
+    <button class="btn" id="zmute${i}" style="padding:3px 6px;">M</button>`;
+  zoneMixer.appendChild(row);
+  row.querySelector(`#zm${i}`).oninput = e => {
+    cs.z[i] = +e.target.value;
+    document.getElementById(`zmv${i}`).textContent = Math.round(cs.z[i]*100) + '%';
+  };
+  row.querySelector(`#zmute${i}`).onclick = e => {
+    cs.muted[i] = !cs.muted[i]; e.target.classList.toggle('active', cs.muted[i]);
+  };
+});
+
+function syncCreakUI() {
+  document.getElementById('valMoist').textContent = cs.moist + '%';
+  document.getElementById('valHAge').textContent = cs.age + '%';
+  document.getElementById('valSea').textContent = cs.sea + '%';
+  document.getElementById('valCMaster').textContent = Math.round(cs.master*100) + '%';
+  const ab = document.getElementById('ambToggle');
+  ab.textContent = cs.amb ? 'Water-Slap Ambience ON' : 'Water-Slap Ambience OFF';
+  ab.classList.toggle('active', cs.amb);
+  if (ambGain) ambGain.gain.setTargetAtTime(cs.amb ? 0.22 : 0, ctx.currentTime, 0.15);
+}
+
+document.getElementById('moistSl').oninput = e => { cs.moist = +e.target.value; syncCreakUI(); };
+document.getElementById('hAgeSl').oninput = e => { cs.age = +e.target.value; syncCreakUI(); };
+document.getElementById('seaSl').oninput = e => { cs.sea = +e.target.value; syncCreakUI(); };
+document.getElementById('cMaster').oninput = e => {
+  cs.master = +e.target.value; syncCreakUI();
+  if (masterGain && cs.running) masterGain.gain.setTargetAtTime(cs.master, ctx.currentTime, 0.08);
+};
+document.getElementById('ambToggle').onclick = () => { cs.amb = !cs.amb; syncCreakUI(); };
+document.getElementById('cRogue').onclick = () => { cs.impulse = 1.4; ZONES.forEach((_, i) => exciteZone(i, 1.1)); };
+document.getElementById('cSquall').onclick = () => { cs.impulse = 0.9; [0,1,3].forEach(i => exciteZone(i, 0.95)); };
+
+document.getElementById('toggleCreak').onclick = async e => {
+  if (!ctx) initCreakAudio();
+  if (ctx.state === 'suspended') await ctx.resume();
+  cs.running = !cs.running;
+  e.target.textContent = cs.running ? 'Disengage Audio' : 'Engage Audio';
+  e.target.classList.toggle('active', cs.running);
+  masterGain.gain.setTargetAtTime(cs.running ? cs.master : 0, ctx.currentTime, 0.15);
+};
+
+const bc = document.getElementById('bpCanvas'), bg = bc.getContext('2d');
+let accum = 0;
+
+function drawBP() {
+  cs.t += 0.022;
+  cs.impulse = Math.max(0, cs.impulse - 0.02);
+  const stress = (cs.sea / 100) * (0.4 + 0.6 * Math.abs(Math.sin(cs.t))) + cs.impulse;
+
+  accum += 0.016;
+  const interval = Math.max(0.22, 1.15 - (cs.sea / 100) * 0.72 - (cs.age / 100) * 0.2);
+  if (accum > interval) {
+    accum = 0;
+    const idx = Math.floor(Math.random() * ZONES.length);
+    if (Math.random() < 0.75) exciteZone(idx, 0.45 + stress * 0.6);
+  }
+
+  bg.fillStyle = '#0c0b09'; bg.fillRect(0, 0, bc.width, bc.height);
+  bg.strokeStyle = 'rgba(200,159,93,0.45)'; bg.lineWidth = 2;
+  bg.beginPath();
+  bg.moveTo(190, 62); bg.lineTo(350, 62); bg.quadraticCurveTo(335, 148, 270, 154); bg.quadraticCurveTo(205, 148, 190, 62);
+  bg.stroke();
+  bg.beginPath(); bg.moveTo(270, 154); bg.lineTo(270, 16); bg.stroke();
+
+  ZONES.forEach((z, i) => {
+    cs.slip[i] = Math.max(0, cs.slip[i] - 0.035);
+    document.getElementById(`zled${i}`).className = 'led' + (cs.slip[i] > 0.15 ? ' warn' : '');
+    const r = 6 + cs.slip[i] * 14;
+    bg.beginPath(); bg.arc(z.x, z.y, r, 0, Math.PI * 2);
+    bg.fillStyle = `rgba(217, 155, 75, ${0.18 + cs.slip[i] * 0.7})`;
+    bg.fill();
+  });
+  requestAnimationFrame(drawBP);
+}
+syncCreakUI();
+requestAnimationFrame(drawBP);
+</script>
+</body>
+</html>

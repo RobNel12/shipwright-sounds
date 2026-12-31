@@ -4,7 +4,9 @@ Browser sound generators for Shipwright. Each one is a single self-contained HTM
 
 | Folder | Generator |
 |---|---|
-| `ocean-waves/` | Procedural ocean and wave sounds: sea state presets, five layers, one-shot events |
-| `impacts/` | Cannonball impacts on 12 materials, with WAV and Unreal stem export |
+| `ocean-waves/` | Ocean and wave sounds: 11 sea state presets, five layers, one-shot events |
+| `hull-acoustics/` | Wooden vessel soundscape: hull motion, six layers, three listening positions |
+| `hull-creaks/` | Oak hull creaks: six structural zones, wood moisture, hull age and sea load |
+| `score/` | Adaptive period music that ducks under structural stress, plus ship's signals |
 
-To add a generator, put it in its own folder as `index.html`. With GitHub Pages serving `main`, it is available at `https://robnel12.github.io/shipwright-sounds/<folder>/`.
+To add a generator, put it in its own folder as `index.html`. GitHub Pages serves `main` at `https://robnel12.github.io/shipwright-sounds/<folder>/`.
