@@ -1,410 +1,1596 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shipwright — 18th-Century Oak Hull Creak Synthesizer</title>
-<style>
-:root {
-  --bg: #0b1117;
-  --panel: #121b24;
-  --panel-alt: #172330;
-  --border: #263849;
-  --brass: #c89f5d;
-  --brass-dim: #8a6d3b;
-  --text: #e4ecf2;
-  --muted: #8ca0b3;
-  --accent: #4aa3ba;
-  --danger: #d95b5b;
-  --good: #5cb88a;
-}
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: radial-gradient(circle at top, #13202c 0%, var(--bg) 70%);
-  color: var(--text);
-  min-height: 100vh;
-  padding: 16px;
-}
-.app {
-  max-width: 1120px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-top: 2px solid var(--brass);
-  border-radius: 10px;
-  padding: 14px 18px;
-}
-.title-group h1 {
-  margin: 0;
-  font-size: 1.15rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--brass);
-}
-.title-group p {
-  margin: 3px 0 0;
-  font-size: 0.82rem;
-  color: var(--muted);
-}
-.btn-primary {
-  background: linear-gradient(180deg, #d7af6c, #a97f3e);
-  color: #0b1117;
-  border: none;
-  border-radius: 8px;
-  padding: 10px 18px;
-  font-weight: 700;
-  font-size: 0.88rem;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: transform 0.1s, filter 0.15s;
-}
-.btn-primary:hover { filter: brightness(1.08); }
-.btn-primary:active { transform: scale(0.98); }
-.btn-primary.active {
-  background: linear-gradient(180deg, #5cb88a, #3b8a62);
-  color: #07130d;
-}
-.btn {
-  background: var(--panel-alt);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 7px 11px;
-  font-size: 0.8rem;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-}
-.btn:hover { border-color: var(--brass); }
-.btn.active {
-  background: rgba(200, 159, 93, 0.18);
-  border-color: var(--brass);
-  color: var(--brass);
-  font-weight: 600;
-}
-.btn.danger:hover { border-color: var(--danger); color: #ffb3b3; }
-.grid-2 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 14px;
-}
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 14px 16px;
-}
-.panel h2 {
-  margin: 0 0 10px;
-  font-size: 0.82rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--brass);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-canvas {
-  width: 100%;
-  height: 180px;
-  display: block;
-  background: #080d12;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-.slider-row {
-  display: grid;
-  grid-template-columns: 150px 1fr 56px;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 9px;
-  font-size: 0.82rem;
-}
-.slider-row label { color: var(--text); }
-.slider-row span { text-align: right; color: var(--brass); font-variant-numeric: tabular-nums; font-size: 0.78rem; }
-input[type="range"] {
-  width: 100%;
-  accent-color: var(--brass);
-  cursor: pointer;
-}
-.mixer-row {
-  display: grid;
-  grid-template-columns: 12px 155px 1fr 44px 46px;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  font-size: 0.8rem;
-}
-.led {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #233240;
-  transition: background 0.1s, box-shadow 0.1s;
-}
-.led.on {
-  background: var(--good);
-  box-shadow: 0 0 7px var(--good);
-}
-.led.warn {
-  background: var(--brass);
-  box-shadow: 0 0 7px var(--brass);
-}
-.hud {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
-  font-size: 0.76rem;
-  color: var(--muted);
-}
-.hud strong { color: var(--text); }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ambient Oak Hull — Creaks &amp; Groans</title>
+  <style>
+    :root {
+      --bg-deep: #0b0d10;
+      --bg-walnut: #141210;
+      --bg-panel: #16181c;
+      --bg-card: #111317;
+      --border-soft: rgba(206, 162, 102, 0.18);
+      --border-bright: rgba(226, 180, 114, 0.45);
+      --brass: #cfa163;
+      --brass-glow: #eab974;
+      --amber: #e29b45;
+      --text-main: #e8e1d5;
+      --text-muted: #8f949b;
+      --text-dim: #636870;
+      --radius-lg: 16px;
+      --radius-md: 11px;
+      --radius-sm: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(ellipse at 20% 0%, rgba(128, 86, 44, 0.14) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 100%, rgba(62, 76, 94, 0.12) 0%, transparent 50%);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.45;
+    }
+
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(24, 24, 27, 0.92) 0%, rgba(17, 18, 21, 0.96) 100%);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 245, 225, 0.04);
+    }
+
+    /* Header */
+    header {
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .lantern-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 50% 45%, rgba(234, 185, 116, 0.18), rgba(20, 18, 16, 0.9));
+      border: 1px solid rgba(207, 161, 99, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text-main);
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .master-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(11, 13, 16, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 7px 12px;
+      border-radius: 12px;
+    }
+
+    .master-wrap span {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: 1px solid #ecc488;
+      background: linear-gradient(180deg, #d7a665 0%, #a47335 100%);
+      color: #120f0b;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 10px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 18px rgba(207, 161, 99, 0.25);
+      transition: transform 0.12s ease, filter 0.15s ease, background 0.2s ease;
+    }
+
+    .btn-primary:hover { filter: brightness(1.07); }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-primary.active {
+      background: linear-gradient(180deg, #272a30 0%, #1a1c21 100%);
+      color: var(--text-main);
+      border-color: var(--border-bright);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(18, 15, 11, 0.6);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary.active .status-dot {
+      background: var(--amber);
+      box-shadow: 0 0 10px var(--amber);
+    }
+
+    /* Main Grid */
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 860px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+
+    .left-col, .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Canvas Stage */
+    .stage-panel {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--brass);
+    }
+
+    .stage-meta {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      height: 310px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0a0c0f;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .canvas-caption {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      font-size: 0.7rem;
+      color: rgba(232, 225, 213, 0.55);
+      pointer-events: none;
+      letter-spacing: 0.04em;
+    }
+
+    .audition-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .btn-soft {
+      flex: 1;
+      min-width: 150px;
+      appearance: none;
+      background: linear-gradient(180deg, rgba(207, 161, 99, 0.12) 0%, rgba(20, 21, 25, 0.9) 100%);
+      border: 1px solid rgba(207, 161, 99, 0.3);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 10px 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn-soft:hover {
+      border-color: var(--brass-glow);
+      background: linear-gradient(180deg, rgba(207, 161, 99, 0.2) 0%, rgba(24, 24, 28, 0.95) 100%);
+    }
+
+    .btn-soft:active { transform: scale(0.985); }
+
+    .btn-soft strong {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--brass-glow);
+      font-weight: 600;
+    }
+
+    .btn-soft span {
+      display: block;
+      font-size: 0.71rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Presets */
+    .presets-panel {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+    }
+
+    @media (max-width: 500px) {
+      .preset-grid { grid-template-columns: 1fr; }
+    }
+
+    .preset-chip {
+      appearance: none;
+      text-align: left;
+      background: rgba(15, 17, 20, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 11px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .preset-chip:hover { border-color: rgba(207, 161, 99, 0.42); }
+
+    .preset-chip.active {
+      background: rgba(207, 161, 99, 0.14);
+      border-color: var(--brass);
+    }
+
+    .preset-chip .p-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .preset-chip.active .p-name { color: var(--brass-glow); }
+
+    .preset-chip .p-desc {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Controls & Sliders */
+    .controls-panel {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.8rem;
+    }
+
+    .slider-header label { color: var(--text-main); }
+    .slider-header .val {
+      color: var(--brass);
+      font-size: 0.75rem;
+    }
+
+    .slider-ends {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.67rem;
+      color: var(--text-dim);
+      margin-top: -2px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      cursor: pointer;
+      height: 18px;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #23262c;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #f0c98a, #ab7835);
+      border: 1.5px solid #0b0d10;
+      box-shadow: 0 0 8px rgba(207, 161, 99, 0.4);
+      margin-top: -6px;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.14); }
+
+    input[type="range"]::-moz-range-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #23262c;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #f0c98a, #ab7835);
+      border: 1.5px solid #0b0d10;
+    }
+
+    /* Compact 3-Voice Mixer */
+    .voice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .voice-row {
+      background: rgba(12, 14, 17, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .voice-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .voice-id {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .amber-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #2a2824;
+      border: 1px solid rgba(207, 161, 99, 0.25);
+      flex-shrink: 0;
+      transition: background 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .voice-name {
+      font-size: 0.81rem;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .voice-sub {
+      font-size: 0.69rem;
+      color: var(--text-muted);
+    }
+
+    .mute-btn {
+      appearance: none;
+      background: #1d2026;
+      color: var(--text-muted);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mute-btn:hover { border-color: rgba(207, 161, 99, 0.45); color: var(--text-main); }
+    .mute-btn.muted {
+      background: rgba(168, 56, 56, 0.22);
+      border-color: rgba(217, 102, 102, 0.45);
+      color: #e69d9d;
+    }
+
+    .voice-slider-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .voice-vol-val {
+      font-size: 0.72rem;
+      color: var(--brass);
+      width: 34px;
+      text-align: right;
+    }
+  </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div class="title-group">
-      <h1>Shipwright — 18th-Century Oak Hull Creak Synthesizer</h1>
-      <p>6-Zone Stribeck Stick-Slip Tribology · 4-Mode Inharmonic Oak Resonators · Moisture &amp; Age DSP</p>
-    </div>
-    <div style="display:flex;gap:10px;align-items:center;">
-      <button id="ambToggle" class="btn active">Water-Slap Ambience ON</button>
-      <button id="toggleCreak" class="btn-primary">Engage Audio</button>
-    </div>
-  </header>
-
-  <div class="grid-2">
-    <div class="panel">
-      <h2>Candlelit Midship Blueprint &amp; 6 Structural Zones</h2>
-      <canvas id="bpCanvas" width="540" height="180"></canvas>
-      <div class="chip-row" style="margin-top:10px;">
-        <button class="btn danger" id="cRogue">Rogue Wave Impulse</button>
-        <button class="btn danger" id="cSquall">Sudden Squall</button>
+  <div class="shell">
+    <!-- HEADER -->
+    <header class="panel">
+      <div class="brand">
+        <div class="lantern-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#eab974" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3h6M10 3v3h4V3M7 9a5 5 0 0 1 10 0v5a5 5 0 0 1-10 0V9z" />
+            <path d="M12 10v3" />
+            <path d="M8 19h8" />
+          </svg>
+        </div>
+        <div>
+          <h1>Ambient Oak Hull — Creaks &amp; Groans</h1>
+          <p>Pure Procedural Timber Acoustics · Built to Layer Over Wave Sims</p>
+        </div>
       </div>
-    </div>
-    <div class="panel">
-      <h2>Oak Tribology &amp; Hull Parameters</h2>
-      <div class="slider-row"><label>Wood Moisture</label><input id="moistSl" type="range" min="0" max="100" value="50"><span id="valMoist">50%</span></div>
-      <div class="slider-row"><label>Hull Age</label><input id="hAgeSl" type="range" min="0" max="100" value="45"><span id="valHAge">45%</span></div>
-      <div class="slider-row"><label>Sea State Load</label><input id="seaSl" type="range" min="10" max="100" value="55"><span id="valSea">55%</span></div>
-      <div class="slider-row"><label>Master Volume</label><input id="cMaster" type="range" min="0" max="1" step="0.01" value="0.78"><span id="valCMaster">78%</span></div>
-      <div class="chip-row" id="cPresetRow" style="margin-top:10px;"></div>
-    </div>
+
+      <div class="header-controls">
+        <div class="master-wrap">
+          <span>Master</span>
+          <input id="masterVol" type="range" min="0" max="1" step="0.01" value="0.80" style="width: 96px;" aria-label="Master Volume" />
+          <span id="masterVolVal" class="mono" style="color: var(--brass); width: 32px; text-align: right;">80%</span>
+        </div>
+        <button id="toggleAudio" class="btn-primary">
+          <span class="status-dot"></span>
+          <span id="toggleLabel">Start Ambient Hull</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="grid-main">
+      <!-- LEFT: VISUAL STAGE & PRESETS -->
+      <div class="left-col">
+        <section class="panel stage-panel">
+          <div class="section-head">
+            <h2 class="section-title">Lantern-Lit Midship Cross-Section</h2>
+            <span id="dspStatus" class="stage-meta mono">STANDBY · PURE OAK</span>
+          </div>
+
+          <div class="canvas-box">
+            <canvas id="hullCanvas"></canvas>
+            <div class="canvas-caption" id="swellReadout">Swell Roll: 0.0° · Quiet Breathing</div>
+          </div>
+
+          <div class="audition-bar">
+            <button id="btnSoftGroan" class="btn-soft">
+              <strong>Soft Single Groan</strong>
+              <span>Audition a slow, heavy oak keel &amp; beam swell</span>
+            </button>
+            <button id="btnGentleSettle" class="btn-soft">
+              <strong>Gentle Hull Settle</strong>
+              <span>Audition sparse, decelerating beam &amp; planking ticks</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel presets-panel">
+          <div class="section-head">
+            <h2 class="section-title">Calm Presets</h2>
+            <span class="stage-meta">Zero Waves · Zero Wind</span>
+          </div>
+          <div class="preset-grid" id="presetGrid"></div>
+        </section>
+      </div>
+
+      <!-- RIGHT: CONTROLS & 3-VOICE MIXER -->
+      <div class="right-col">
+        <section class="panel controls-panel">
+          <div class="section-head">
+            <h2 class="section-title">Swell &amp; Timber Character</h2>
+            <span class="stage-meta">Stick-Slip Oak DSP</span>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="swellPeriod">Swell Period</label>
+              <span id="swellPeriodVal" class="val mono">11.0 s</span>
+            </div>
+            <input id="swellPeriod" type="range" min="6" max="18" step="0.5" value="11" />
+            <div class="slider-ends"><span>6s (Lively)</span><span>18s (Slow Rollers)</span></div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="activity">Creak Activity / Sparseness</label>
+              <span id="activityVal" class="val mono">38%</span>
+            </div>
+            <input id="activity" type="range" min="10" max="85" step="1" value="38" />
+            <div class="slider-ends"><span>10% (Ultra-Sparse)</span><span>85% (Steady Working)</span></div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="timberWeight">Timber Weight / Pitch</label>
+              <span id="timberWeightVal" class="val mono">52% (Balanced Oak)</span>
+            </div>
+            <input id="timberWeight" type="range" min="0" max="100" step="1" value="52" />
+            <div class="slider-ends"><span>Light Planks</span><span>Heavy Keel</span></div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="warmth">Warmth / Muffle (Low-Pass)</label>
+              <span id="warmthVal" class="val mono">1600 Hz</span>
+            </div>
+            <input id="warmth" type="range" min="550" max="3600" step="25" value="1600" />
+            <div class="slider-ends"><span>550 Hz (Deep Hold)</span><span>3600 Hz (Open Cabin)</span></div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="hullSpace">Hull Space / Reverb</label>
+              <span id="hullSpaceVal" class="val mono">42%</span>
+            </div>
+            <input id="hullSpace" type="range" min="0" max="80" step="1" value="42" />
+            <div class="slider-ends"><span>0% (Dry Close)</span><span>80% (Dark Cavernous Hold)</span></div>
+          </div>
+        </section>
+
+        <section class="panel controls-panel">
+          <div class="section-head">
+            <h2 class="section-title">Timber Voices</h2>
+            <span class="stage-meta">3-Zone Oak Mixer</span>
+          </div>
+          <div class="voice-list" id="voiceList"></div>
+        </section>
+      </div>
+    </main>
   </div>
 
-  <div class="panel">
-    <h2>6-Zone Stick-Slip Load Bias</h2>
-    <div id="zoneMixer"></div>
-  </div>
-</div>
+  <script>
+    /**
+     * =========================================================================
+     * AMBIENT OAK HULL — CREAKS & GROANS
+     * Pure Procedural Physical-Modeling Timber Synthesizer
+     * Zero Waves · Zero Wind · Zero Water · Built to Layer Over Wave Sims
+     * =========================================================================
+     */
 
-<script>
-const ZONES = [
-  { name: 'Mainmast Step', base: 145, val: 0.70, x: 270, y: 122 },
-  { name: 'Deck Beams & Hanging Knees', base: 235, val: 0.65, x: 215, y: 74 },
-  { name: 'Hull Planking & Oakum Seams', base: 195, val: 0.75, x: 335, y: 112 },
-  { name: 'Standing Rigging', base: 340, val: 0.45, x: 270, y: 34 },
-  { name: 'Keel & Bilge Timbers', base: 115, val: 0.70, x: 270, y: 148 },
-  { name: 'Sternpost / Rudder Pintles', base: 170, val: 0.50, x: 350, y: 140 }
-];
+    // -------------------------------------------------------------------------
+    // 1. CONFIGURATION, VOICES & PRESETS
+    // -------------------------------------------------------------------------
+    const VOICES = [
+      {
+        id: 'keel',
+        name: 'Deep Keel & Frame Groans',
+        sub: '85–135 Hz heavy oak · slow groans & low thumps',
+        defaultVol: 0.85
+      },
+      {
+        id: 'beams',
+        name: 'Deck Beams & Knees',
+        sub: '145–210 Hz classic ship creaks · decelerating ticks',
+        defaultVol: 0.78
+      },
+      {
+        id: 'planks',
+        name: 'Planking & Bulkhead Ticks',
+        sub: '220–300 Hz sparse dry settling clicks',
+        defaultVol: 0.55
+      }
+    ];
 
-const CPRESETS = [
-  { name: 'Freshly Launched Frigate', moist: 30, age: 15, sea: 45, amb: true, z: [0.60, 0.70, 0.55, 0.50, 0.50, 0.45] },
-  { name: 'Waterlogged East Indiaman', moist: 80, age: 85, sea: 62, amb: true, z: [0.65, 0.65, 0.90, 0.35, 0.95, 0.60] },
-  { name: 'Heeling Under Full Sail', moist: 50, age: 45, sea: 70, amb: false, z: [0.90, 0.85, 0.60, 0.90, 0.50, 0.45] },
-  { name: 'Following Sea Rudder Strain', moist: 65, age: 70, sea: 65, amb: true, z: [0.55, 0.55, 0.65, 0.35, 0.70, 0.95] }
-];
+    const PRESETS = [
+      {
+        id: 'midnight',
+        name: 'Midnight Watch (Ultra-Sparse)',
+        desc: '14s swell · 22% activity · deep muffled hold',
+        swellPeriod: 14.0,
+        activity: 22,
+        timberWeight: 72,
+        warmth: 1100,
+        hullSpace: 58,
+        vols: [0.90, 0.65, 0.40]
+      },
+      {
+        id: 'anchored',
+        name: 'Anchored in a Gentle Swell',
+        desc: '11s swell · 38% activity · balanced warm cabin',
+        swellPeriod: 11.0,
+        activity: 38,
+        timberWeight: 52,
+        warmth: 1600,
+        hullSpace: 42,
+        vols: [0.85, 0.78, 0.55]
+      },
+      {
+        id: 'easysail',
+        name: 'Under Easy Sail',
+        desc: '8.5s swell · 55% activity · brighter beams & knees',
+        swellPeriod: 8.5,
+        activity: 55,
+        timberWeight: 40,
+        warmth: 2150,
+        hullSpace: 34,
+        vols: [0.78, 0.88, 0.65]
+      },
+      {
+        id: 'weathered',
+        name: 'Old Weathered Timber',
+        desc: '13s swell · 45% activity · heavy slow groans',
+        swellPeriod: 13.0,
+        activity: 45,
+        timberWeight: 82,
+        warmth: 1320,
+        hullSpace: 52,
+        vols: [0.95, 0.80, 0.48]
+      }
+    ];
 
-const cs = {
-  running: false, amb: true, moist: 50, age: 45, sea: 55, master: 0.78,
-  z: [0.70, 0.65, 0.75, 0.45, 0.70, 0.50],
-  muted: [false,false,false,false,false,false],
-  slip: [0,0,0,0,0,0],
-  t: 0, impulse: 0
-};
+    const state = {
+      running: false,
+      masterVol: 0.80,
+      activePreset: 'anchored',
+      params: {
+        swellPeriod: 11.0,
+        activity: 38,
+        timberWeight: 52,
+        warmth: 1600,
+        hullSpace: 42
+      },
+      voices: VOICES.map(v => ({ vol: v.defaultVol, muted: false })),
+      voiceGlow: [0, 0, 0],
+      swell: {
+        time: 0,
+        roll: 0,
+        rollVel: 0
+      }
+    };
 
-let ctx, masterGain, ambGain, conv;
+    // -------------------------------------------------------------------------
+    // 2. SAMPLE-ACCURATE STICK-SLIP OAK TIMBER DSP CORE
+    //    Runs identically in AudioWorkletProcessor or ScriptProcessorNode
+    // -------------------------------------------------------------------------
+    const OAK_DSP_SOURCE = `
+      class AmbientOakHullCore {
+        constructor(sampleRate) {
+          this.sr = sampleRate;
+          this.invSr = 1 / sampleRate;
 
-function initCreakAudio() {
-  ctx = new (window.AudioContext || window.webkitAudioContext)();
-  masterGain = ctx.createGain(); masterGain.gain.value = 0;
-  const comp = ctx.createDynamicsCompressor();
+          // 6-mode damped inharmonic oak resonator ratios
+          this.modeRatios = [1.0, 1.48, 2.12, 2.87, 3.74, 4.88];
 
-  // Wooden hull convolution IR
-  const irLen = Math.floor(ctx.sampleRate * 0.9);
-  const ir = ctx.createBuffer(2, irLen, ctx.sampleRate);
-  for (let c = 0; c < 2; c++) {
-    const d = ir.getChannelData(c);
-    for (let i = 0; i < irLen; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/irLen, 3.2);
-  }
-  conv = ctx.createConvolver(); conv.buffer = ir;
-  const wet = ctx.createGain(); wet.gain.value = 0.28;
+          // 3 distinct timber voices
+          const specs = [
+            // 0: Deep Keel & Frame Groans (85–135 Hz)
+            { baseFreq: 108, pan: -0.14, gain: 1.15, minMs: 1.4, maxMs: 2.5, lpCut: 880,  phraseMin: 1.2, phraseMax: 2.4 },
+            // 1: Deck Beams & Knees (145–210 Hz)
+            { baseFreq: 176, pan:  0.42, gain: 0.92, minMs: 1.0, maxMs: 1.9, lpCut: 1150, phraseMin: 0.9, phraseMax: 1.9 },
+            // 2: Planking & Bulkhead Ticks (220–300 Hz)
+            { baseFreq: 256, pan: -0.46, gain: 0.62, minMs: 0.8, maxMs: 1.3, lpCut: 1220, phraseMin: 0.35, phraseMax: 0.85 }
+          ];
 
-  conv.connect(wet); wet.connect(comp);
-  comp.connect(masterGain); masterGain.connect(ctx.destination);
-  cs.comp = comp;
+          this.voices = specs.map((sp, idx) => ({
+            id: idx,
+            baseFreq: sp.baseFreq,
+            basePan: sp.pan,
+            pan: sp.pan,
+            gain: sp.gain,
+            userVol: 0.8,
+            muted: false,
+            minMs: sp.minMs,
+            maxMs: sp.maxMs,
+            lpAlpha: 1 - Math.exp(-2 * Math.PI * sp.lpCut * this.invSr),
+            excLp: 0,
+            phraseMin: sp.phraseMin,
+            phraseMax: sp.phraseMax,
+            // Phrase envelope & cooldown state (ensures breathing room & silence)
+            active: false,
+            phrasePhase: 0,
+            phraseDur: 1.4,
+            phraseAmp: 0,
+            pitchDrift: 1.0,
+            cooldownSamples: Math.floor(sampleRate * (1.2 + idx * 1.4)),
+            // Stick-slip impulse generator state
+            strain: 0,
+            slipLeft: 0,
+            slipDur: 48,
+            slipAmp: 0,
+            slipPol: 1,
+            slipGap: 0,
+            glow: 0,
+            modes: this.modeRatios.map((ratio, mIdx) => ({
+              ratio,
+              gain: Math.pow(0.64, mIdx),
+              y1: 0, y2: 0, a1: 0, a2: 0, b0: 0
+            }))
+          }));
 
-  // Optional water-slap ambience
-  const nb = ctx.createBuffer(2, ctx.sampleRate * 4, ctx.sampleRate);
-  for (let c = 0; c < 2; c++) {
-    const d = nb.getChannelData(c); let l = 0;
-    for (let i = 0; i < d.length; i++) { l = (l + 0.025*(Math.random()*2-1))/1.025; d[i] = l * 2.1; }
-  }
-  const src = ctx.createBufferSource(); src.buffer = nb; src.loop = true;
-  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520;
-  ambGain = ctx.createGain(); ambGain.gain.value = cs.amb ? 0.22 : 0;
-  src.connect(f); f.connect(ambGain); ambGain.connect(comp); src.start();
-}
+          // Control parameters
+          this.swellRoll = 0;
+          this.swellVel = 0;
+          this.activity = 0.38;
+          this.timberWeight = 0.52;
+          this.rng = 1357924681;
 
-// 4-mode inharmonic oak resonator burst
-function exciteZone(idx, energy) {
-  if (!ctx || !cs.running || cs.muted[idx] || cs.z[idx] < 0.03) return;
-  const now = ctx.currentTime;
-  const moistShift = 1 - (cs.moist / 100) * 0.28;
-  const ageGroan = 0.22 + (cs.age / 100) * 0.65;
-  const f0 = ZONES[idx].base * moistShift;
-  const modes = [1.0, 1.58, 2.31, 3.47];
-  const pan = ctx.createStereoPanner();
-  pan.pan.value = (idx - 2.5) * 0.22;
-  pan.connect(cs.comp); pan.connect(conv);
+          this.recalcResonators(1.0);
+        }
 
-  modes.forEach((m, mi) => {
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = mi === 0 ? 'sawtooth' : 'triangle';
-    o.frequency.setValueAtTime(f0 * m, now);
-    o.frequency.exponentialRampToValueAtTime(f0 * m * (0.82 + Math.random()*0.14), now + ageGroan);
-    const amp = (cs.z[idx] * energy * 0.12) / (mi + 1);
-    g.gain.setValueAtTime(0.0008, now);
-    g.gain.linearRampToValueAtTime(amp, now + 0.025 + mi * 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0008, now + ageGroan);
-    o.connect(g); g.connect(pan);
-    o.start(now); o.stop(now + ageGroan + 0.05);
-  });
-  cs.slip[idx] = 1.0;
-}
+        rand() {
+          let x = this.rng;
+          x ^= x << 13;
+          x ^= x >>> 17;
+          x ^= x << 5;
+          this.rng = x >>> 0;
+          return (this.rng / 4294967296) * 2 - 1;
+        }
 
-// Build UI
-const cPresetRow = document.getElementById('cPresetRow');
-CPRESETS.forEach(p => {
-  const b = document.createElement('button');
-  b.className = 'btn'; b.textContent = p.name;
-  b.onclick = () => {
-    cs.moist = p.moist; cs.age = p.age; cs.sea = p.sea; cs.amb = p.amb; cs.z = [...p.z];
-    document.getElementById('moistSl').value = p.moist;
-    document.getElementById('hAgeSl').value = p.age;
-    document.getElementById('seaSl').value = p.sea;
-    p.z.forEach((v, i) => {
-      document.getElementById(`zm${i}`).value = v;
-      document.getElementById(`zmv${i}`).textContent = Math.round(v*100) + '%';
+        rand01() {
+          return (this.rand() + 1) * 0.5;
+        }
+
+        recalcVoiceResonators(v, pitchMult) {
+          // Timber Weight shifts pitch down (heavy keel) or up (light planks)
+          const weightPitch = 1.18 - this.timberWeight * 0.36;
+          const dampScale = 0.85 + this.timberWeight * 0.45;
+
+          for (let m = 0; m < 6; m++) {
+            const md = v.modes[m];
+            const freq = Math.min(this.sr * 0.38, v.baseFreq * md.ratio * weightPitch * pitchMult);
+            // Frequency-dependent oak damping: higher modes decay much faster
+            const bw = (6.5 + m * m * 18.0 + freq * 0.025) * dampScale;
+            const r = Math.exp(-Math.PI * bw * this.invSr);
+            const w = 2 * Math.PI * freq * this.invSr;
+            md.a1 = -2 * r * Math.cos(w);
+            md.a2 = r * r;
+            md.b0 = (1 - r) * md.gain;
+          }
+        }
+
+        recalcResonators() {
+          for (let i = 0; i < this.voices.length; i++) {
+            this.recalcVoiceResonators(this.voices[i], this.voices[i].pitchDrift);
+          }
+        }
+
+        startPhrase(v, strength = 0.75) {
+          v.active = true;
+          v.phrasePhase = 0;
+          v.phraseDur = v.phraseMin + this.rand01() * (v.phraseMax - v.phraseMin) * (0.85 + this.timberWeight * 0.35);
+          v.phraseAmp = Math.min(1.15, strength * (0.75 + this.rand01() * 0.35));
+          // Subtle spatial drift per creak phrase
+          v.pan = Math.max(-0.75, Math.min(0.75, v.basePan + this.rand() * 0.18));
+          // Subtle pitch/tension drift per phrase
+          v.pitchDrift = 0.94 + this.rand01() * 0.12;
+          v.strain = 0.85; // Start near slip so the phrase begins organically
+          this.recalcVoiceResonators(v, v.pitchDrift);
+        }
+
+        setParams(p) {
+          if (p.swellRoll !== undefined) this.swellRoll = p.swellRoll;
+          if (p.swellVel !== undefined) this.swellVel = p.swellVel;
+          if (p.activity !== undefined) this.activity = p.activity;
+          if (p.timberWeight !== undefined && Math.abs(p.timberWeight - this.timberWeight) > 0.005) {
+            this.timberWeight = p.timberWeight;
+            this.recalcResonators();
+          }
+          if (p.voiceVols) {
+            for (let i = 0; i < 3; i++) {
+              this.voices[i].userVol = p.voiceVols[i].vol;
+              this.voices[i].muted = p.voiceVols[i].muted;
+            }
+          }
+          if (p.audition === 'groan') {
+            this.startPhrase(this.voices[0], 0.95);
+            this.startPhrase(this.voices[1], 0.60);
+          } else if (p.audition === 'settle') {
+            this.startPhrase(this.voices[1], 0.72);
+            this.startPhrase(this.voices[2], 0.85);
+          }
+        }
+
+        processBlock(outL, outR) {
+          const n = outL.length;
+          // Count currently speaking voices to keep the soundscape calm and sparse
+          let activeCount = 0;
+          for (let j = 0; j < 3; j++) if (this.voices[j].active) activeCount++;
+
+          const swellEnergy = Math.min(1.0, Math.abs(this.swellVel) * 2.1 + Math.abs(this.swellRoll) * 0.45);
+
+          for (let i = 0; i < n; i++) {
+            let sumL = 0;
+            let sumR = 0;
+
+            for (let j = 0; j < 3; j++) {
+              const v = this.voices[j];
+
+              if (v.cooldownSamples > 0) v.cooldownSamples--;
+
+              // Probabilistic trigger with breathing room (only speaks when swell loads the timber)
+              if (!v.active && v.cooldownSamples <= 0 && !v.muted && v.userVol > 0.01) {
+                // Restrain simultaneous voices at low/medium activity
+                const polyPenalty = activeCount === 0 ? 1.0 : (activeCount === 1 ? this.activity * 0.35 : 0.05);
+                const triggerProb = (0.08 + swellEnergy * 0.92) * (0.25 + this.activity * 1.15) * polyPenalty * this.invSr * 1.65;
+                if (this.rand01() < triggerProb) {
+                  this.startPhrase(v, 0.55 + swellEnergy * 0.5);
+                  activeCount++;
+                }
+              }
+
+              // Advance active creak phrase
+              let slipDrive = 0;
+              if (v.active) {
+                v.phrasePhase += this.invSr / v.phraseDur;
+                if (v.phrasePhase >= 1.0) {
+                  v.active = false;
+                  activeCount = Math.max(0, activeCount - 1);
+                  // Cooldown: 2s to 9s depending on Activity slider
+                  const minCd = 2.0 + (1.0 - this.activity) * 4.5;
+                  const maxCd = 4.2 + (1.0 - this.activity) * 5.2;
+                  v.cooldownSamples = Math.floor(this.sr * (minCd + this.rand01() * (maxCd - minCd)));
+                } else {
+                  // Asymmetric organic swell: gentle rise, smooth deceleration into spaced ticks
+                  const ph = v.phrasePhase;
+                  const env = Math.sin(Math.pow(ph, 0.62) * Math.PI);
+                  slipDrive = env * v.phraseAmp;
+                }
+              }
+
+              // Stick-slip micro-impulse scheduling
+              if (v.slipGap > 0) v.slipGap--;
+
+              if (slipDrive > 0.03) {
+                // Voice-specific slip rates:
+                // Keel: 22-68 Hz slow groan -> low thumps
+                // Beams: 14-88 Hz classic creak -> spaced ticks
+                // Planks: 5-24 Hz sparse settling clicks
+                const maxRate = j === 0 ? 68 : (j === 1 ? 88 : 24);
+                const minRate = j === 0 ? 8  : (j === 1 ? 5  : 3);
+                const rate = minRate + Math.pow(slipDrive, 1.35) * (maxRate - minRate);
+                v.strain += rate * this.invSr;
+
+                if (v.strain >= 1.0 && v.slipGap <= 0) {
+                  v.strain -= (0.82 + this.rand01() * 0.36);
+                  if (v.strain < 0) v.strain = 0;
+
+                  // Soft band-limited asymmetric wood-fiber pulse (0.8–2.5 ms)
+                  const ms = (v.minMs + this.rand01() * (v.maxMs - v.minMs)) * 0.001;
+                  v.slipDur = Math.max(24, Math.floor(ms * this.sr));
+                  v.slipLeft = v.slipDur;
+                  v.slipAmp = (0.35 + slipDrive * 0.65) * (0.8 + this.rand01() * 0.4);
+                  v.slipPol = this.rand() >= 0 ? 1 : -1;
+                  v.slipGap = Math.floor(this.sr * (j === 0 ? 0.011 : 0.008));
+
+                  v.glow = Math.min(1.0, v.glow + 0.32 + slipDrive * 0.35);
+                }
+              }
+
+              // Generate soft, pre-filtered asymmetric wood-fiber excitation (NO harsh clicks)
+              let rawExc = 0;
+              if (v.slipLeft > 0) {
+                const prog = 1.0 - (v.slipLeft / v.slipDur);
+                // Smooth raised-sine asymmetric wood snap
+                const pulse = Math.sin(prog * Math.PI) * Math.sin(prog * Math.PI * 0.85) * v.slipPol;
+                const grain = this.rand() * Math.sin(prog * Math.PI) * 0.28;
+                rawExc = (pulse * 0.82 + grain) * v.slipAmp;
+                v.slipLeft--;
+              }
+
+              // Pre-filter excitation below ~1200 Hz so it never sounds papery or harsh
+              v.excLp += v.lpAlpha * (rawExc - v.excLp);
+              const exc = v.excLp;
+
+              // 6-mode damped inharmonic oak resonator bank
+              let modalSum = 0;
+              const modes = v.modes;
+              for (let m = 0; m < 6; m++) {
+                const md = modes[m];
+                const y = md.b0 * exc - md.a1 * md.y1 - md.a2 * md.y2;
+                md.y2 = md.y1;
+                md.y1 = y;
+                modalSum += y;
+              }
+
+              const outGain = v.muted ? 0 : (v.userVol * v.gain * 2.6);
+              const sig = modalSum * outGain;
+
+              const panR = 0.5 * (1 + v.pan);
+              const panL = 1 - panR;
+              sumL += sig * panL;
+              sumR += sig * panR;
+
+              v.glow *= 0.99975;
+            }
+
+            // Gentle warm saturation
+            outL[i] = Math.tanh(sumL * 0.85);
+            outR[i] = Math.tanh(sumR * 0.85);
+          }
+        }
+
+        getGlow() {
+          return [this.voices[0].glow, this.voices[1].glow, this.voices[2].glow];
+        }
+      }
+    `;
+
+    const AmbientOakHullCoreLocal = new Function(`${OAK_DSP_SOURCE}; return AmbientOakHullCore;`)();
+
+    // -------------------------------------------------------------------------
+    // 3. WARM WEB AUDIO CHAIN
+    // -------------------------------------------------------------------------
+    class AmbientHullAudio {
+      constructor() {
+        this.ctx = null;
+        this.dspMode = 'STANDBY';
+        this.workletNode = null;
+        this.scriptNode = null;
+        this.localCore = null;
+
+        this.bodyEq = null;
+        this.warmthLp = null;
+        this.dryGain = null;
+        this.wetGain = null;
+        this.convolver = null;
+        this.compressor = null;
+        this.masterGain = null;
+        this.analyser = null;
+        this.lastSync = 0;
+      }
+
+      async init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        // Warm wooden-hull body EQ (gentle warmth around 140–280 Hz)
+        this.bodyEq = this.ctx.createBiquadFilter();
+        this.bodyEq.type = 'peaking';
+        this.bodyEq.frequency.value = 195;
+        this.bodyEq.Q.value = 0.85;
+        this.bodyEq.gain.value = 3.2;
+
+        // User-controllable Warmth / Muffle low-pass filter
+        this.warmthLp = this.ctx.createBiquadFilter();
+        this.warmthLp.type = 'lowpass';
+        this.warmthLp.frequency.value = state.params.warmth;
+        this.warmthLp.Q.value = 0.65;
+
+        // Dark, heavily high-damped (>1.6 kHz rolled off) wooden-cabin ConvolverNode
+        this.convolver = this.ctx.createConvolver();
+        this.convolver.buffer = this.createDarkOakCabinIR(1.45);
+
+        this.dryGain = this.ctx.createGain();
+        this.wetGain = this.ctx.createGain();
+
+        // Gentle Master Compressor / Limiter
+        this.compressor = this.ctx.createDynamicsCompressor();
+        this.compressor.threshold.value = -16;
+        this.compressor.knee.value = 20;
+        this.compressor.ratio.value = 3.0;
+        this.compressor.attack.value = 0.012;
+        this.compressor.release.value = 0.28;
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.0001;
+
+        this.analyser = this.ctx.createAnalyser();
+        this.analyser.fftSize = 512;
+        this.analyser.smoothingTimeConstant = 0.82;
+
+        // Routing: DSP -> Body EQ -> Warmth LP -> Dry/Wet -> Compressor -> Master -> Analyser -> Out
+        this.bodyEq.connect(this.warmthLp);
+        this.warmthLp.connect(this.dryGain);
+        this.warmthLp.connect(this.convolver);
+        this.convolver.connect(this.wetGain);
+
+        this.dryGain.connect(this.compressor);
+        this.wetGain.connect(this.compressor);
+        this.compressor.connect(this.masterGain);
+        this.masterGain.connect(this.analyser);
+        this.analyser.connect(this.ctx.destination);
+
+        this.updateReverbMix(true);
+        await this.initOakProcessor();
+      }
+
+      async initOakProcessor() {
+        const workletCode = `
+          ${OAK_DSP_SOURCE}
+          class AmbientOakWorklet extends AudioWorkletProcessor {
+            constructor() {
+              super();
+              this.core = new AmbientOakHullCore(sampleRate);
+              this.tick = 0;
+              this.port.onmessage = (e) => {
+                if (e.data) this.core.setParams(e.data);
+              };
+            }
+            process(inputs, outputs) {
+              const out = outputs[0];
+              if (!out || out.length < 2) return true;
+              this.core.processBlock(out[0], out[1]);
+              this.tick++;
+              if (this.tick >= 10) {
+                this.tick = 0;
+                this.port.postMessage({ glow: this.core.getGlow() });
+              }
+              return true;
+            }
+          }
+          registerProcessor('ambient-oak-hull-processor', AmbientOakWorklet);
+        `;
+
+        try {
+          if (this.ctx.audioWorklet) {
+            const blob = new Blob([workletCode], { type: 'application/javascript' });
+            const url = URL.createObjectURL(blob);
+            await this.ctx.audioWorklet.addModule(url);
+            URL.revokeObjectURL(url);
+
+            this.workletNode = new AudioWorkletNode(this.ctx, 'ambient-oak-hull-processor', {
+              numberOfInputs: 0,
+              numberOfOutputs: 1,
+              outputChannelCount: [2]
+            });
+            this.workletNode.port.onmessage = (e) => {
+              if (e.data && e.data.glow) state.voiceGlow = e.data.glow;
+            };
+            this.workletNode.connect(this.bodyEq);
+            this.dspMode = 'WORKLET';
+            return;
+          }
+        } catch (err) {
+          console.warn('AudioWorklet fallback to ScriptProcessorNode:', err);
+        }
+
+        // Seamless automatic ScriptProcessorNode fallback
+        this.localCore = new AmbientOakHullCoreLocal(this.ctx.sampleRate);
+        this.scriptNode = this.ctx.createScriptProcessor(1024, 0, 2);
+        this.scriptNode.onaudioprocess = (ev) => {
+          const outL = ev.outputBuffer.getChannelData(0);
+          const outR = ev.outputBuffer.getChannelData(1);
+          this.localCore.processBlock(outL, outR);
+          state.voiceGlow = this.localCore.getGlow();
+        };
+        this.scriptNode.connect(this.bodyEq);
+        this.dspMode = 'FALLBACK';
+      }
+
+      // Dark, heavily high-damped (>1.6 kHz rolled off) wooden-cabin IR
+      createDarkOakCabinIR(duration) {
+        const sr = this.ctx.sampleRate;
+        const len = Math.floor(sr * duration);
+        const buf = this.ctx.createBuffer(2, len, sr);
+        const alpha = 1 - Math.exp(-2 * Math.PI * 1450 / sr);
+
+        for (let ch = 0; ch < 2; ch++) {
+          const d = buf.getChannelData(ch);
+          let lp1 = 0, lp2 = 0;
+          for (let i = 0; i < len; i++) {
+            const t = i / sr;
+            let env = Math.exp(-t * 3.8);
+            // Warm early bulkhead & deck-beam reflections
+            if (i < sr * 0.048 && (i % Math.floor(sr * 0.011) < 12)) env *= 1.45;
+            const raw = (Math.random() * 2 - 1) * env;
+            lp1 += alpha * (raw - lp1);
+            lp2 += alpha * (lp1 - lp2);
+            d[i] = lp2 * 1.25;
+          }
+        }
+        return buf;
+      }
+
+      sendDSP(payload) {
+        if (this.workletNode) this.workletNode.port.postMessage(payload);
+        else if (this.localCore) this.localCore.setParams(payload);
+      }
+
+      setMaster(val, immediate = false) {
+        if (!this.ctx) return;
+        this.masterGain.gain.setTargetAtTime(val, this.ctx.currentTime, immediate ? 0.01 : 0.06);
+      }
+
+      setWarmth(hz) {
+        if (!this.ctx) return;
+        this.warmthLp.frequency.setTargetAtTime(hz, this.ctx.currentTime, 0.06);
+      }
+
+      updateReverbMix(immediate = false) {
+        if (!this.ctx) return;
+        const wet = (state.params.hullSpace / 100) * 0.95;
+        const dry = 1.0 - wet * 0.35;
+        const tau = immediate ? 0.01 : 0.08;
+        this.dryGain.gain.setTargetAtTime(dry, this.ctx.currentTime, tau);
+        this.wetGain.gain.setTargetAtTime(wet, this.ctx.currentTime, tau);
+      }
+
+      syncFromLoop() {
+        if (!this.ctx || !state.running) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastSync > 0.04) {
+          this.lastSync = now;
+          this.sendDSP({
+            swellRoll: state.swell.roll,
+            swellVel: state.swell.rollVel,
+            activity: state.params.activity / 100,
+            timberWeight: state.params.timberWeight / 100,
+            voiceVols: state.voices
+          });
+        }
+      }
+    }
+
+    const audio = new AmbientHullAudio();
+
+    // -------------------------------------------------------------------------
+    // 4. SLOW DUAL-SINE OCEAN SWELL CURVE
+    // -------------------------------------------------------------------------
+    function updateSwell(dt) {
+      const s = state.swell;
+      s.time += dt;
+      const w1 = (2 * Math.PI) / state.params.swellPeriod;
+      const w2 = w1 * 0.618; // Golden-ratio secondary swell for non-repeating organic rhythm
+
+      const prevRoll = s.roll;
+      // Gentle roll angle in radians (~±9 degrees)
+      s.roll = Math.sin(s.time * w1) * 0.12 + Math.sin(s.time * w2 + 1.3) * 0.045;
+      s.rollVel = (s.roll - prevRoll) / Math.max(dt, 0.001);
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. LANTERN-LIT MIDSHIP HULL CANVAS (60FPS)
+    // -------------------------------------------------------------------------
+    const canvas = document.getElementById('hullCanvas');
+    const ctx = canvas.getContext('2d');
+    const swellReadout = document.getElementById('swellReadout');
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function drawStage() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Warm dark lantern-lit backdrop
+      const bg = ctx.createRadialGradient(w * 0.5, h * 0.42, 10, w * 0.5, h * 0.45, w * 0.6);
+      bg.addColorStop(0, '#191511');
+      bg.addColorStop(0.55, '#0e1014');
+      bg.addColorStop(1, '#080a0d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle horizon reference line
+      ctx.strokeStyle = 'rgba(207, 161, 99, 0.07)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.52);
+      ctx.lineTo(w, h * 0.52);
+      ctx.stroke();
+
+      // Draw gently rocking midship wooden hull cross-section
+      const cx = w * 0.5;
+      const cy = h * 0.46;
+      const scale = Math.min(w, h) * 0.0029;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(state.swell.roll);
+      ctx.scale(scale, scale);
+
+      // Hull silhouette
+      const hullPath = new Path2D();
+      hullPath.moveTo(-102, -54);
+      hullPath.bezierCurveTo(-114, -6, -108, 62, -44, 94);
+      hullPath.lineTo(-10, 105);
+      hullPath.lineTo(10, 105);
+      hullPath.lineTo(44, 94);
+      hullPath.bezierCurveTo(108, 62, 114, -6, 102, -54);
+      hullPath.closePath();
+
+      ctx.fillStyle = '#120f0c';
+      ctx.fill(hullPath);
+
+      // Hanging lantern glow inside cabin
+      const lanternGrad = ctx.createRadialGradient(0, -18, 2, 0, -18, 85);
+      lanternGrad.addColorStop(0, 'rgba(234, 185, 116, 0.16)');
+      lanternGrad.addColorStop(1, 'rgba(234, 185, 116, 0)');
+      ctx.fillStyle = lanternGrad;
+      ctx.fillRect(-110, -70, 220, 175);
+
+      // Deck beams & stanchion
+      ctx.strokeStyle = '#6c5035';
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(-100, -48); ctx.quadraticCurveTo(0, -56, 100, -48);
+      ctx.moveTo(-104, -2);  ctx.quadraticCurveTo(0, -8, 104, -2);
+      ctx.moveTo(-88, 44);   ctx.lineTo(88, 44);
+      ctx.stroke();
+
+      // Center mast / pillar
+      ctx.strokeStyle = '#5c432c';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(0, -110);
+      ctx.lineTo(0, 96);
+      ctx.stroke();
+
+      // Hanging knees
+      ctx.strokeStyle = '#8b6640';
+      ctx.lineWidth = 3.5;
+      [[-96, -46], [96, -46], [-100, 0], [100, 0]].forEach(([kx, ky]) => {
+        const dir = kx < 0 ? 1 : -1;
+        ctx.beginPath();
+        ctx.moveTo(kx, ky + 16);
+        ctx.quadraticCurveTo(kx + dir * 4, ky + 3, kx + dir * 18, ky);
+        ctx.stroke();
+      });
+
+      // Keel & outer oak planking
+      ctx.fillStyle = '#543c26';
+      ctx.fillRect(-11, 95, 22, 20);
+      ctx.strokeStyle = '#a97b48';
+      ctx.lineWidth = 6;
+      ctx.stroke(hullPath);
+
+      // Warm amber glow blooms for the 3 voices:
+      // 0: Keel & Frame, 1: Deck Beams & Knees, 2: Planking & Bulkhead
+      const glowPts = [
+        [{ x: 0, y: 92, r: 58 }],
+        [{ x: -78, y: -26, r: 46 }, { x: 78, y: -26, r: 46 }],
+        [{ x: -94, y: 24, r: 38 }, { x: 94, y: 24, r: 38 }]
+      ];
+
+      glowPts.forEach((pts, idx) => {
+        const gVal = state.running && !state.voices[idx].muted ? state.voiceGlow[idx] : 0;
+        if (gVal > 0.015) {
+          pts.forEach(pt => {
+            const rad = pt.r * (0.65 + gVal * 0.75);
+            const grad = ctx.createRadialGradient(pt.x, pt.y, 1, pt.x, pt.y, rad);
+            grad.addColorStop(0, `rgba(244, 186, 102, ${Math.min(0.85, gVal * 0.9)})`);
+            grad.addColorStop(0.5, `rgba(214, 134, 52, ${gVal * 0.35})`);
+            grad.addColorStop(1, 'rgba(214, 134, 52, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+      });
+
+      ctx.restore();
+
+      // Delicate real-time waveform trace along the bottom
+      const waveY = h - 26 * dpr;
+      ctx.strokeStyle = 'rgba(207, 161, 99, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(16 * dpr, waveY);
+      ctx.lineTo(w - 16 * dpr, waveY);
+      ctx.stroke();
+
+      if (audio.analyser && state.running) {
+        const len = audio.analyser.fftSize;
+        const data = new Uint8Array(len);
+        audio.analyser.getByteTimeDomainData(data);
+
+        ctx.strokeStyle = 'rgba(234, 185, 116, 0.65)';
+        ctx.lineWidth = 1.4 * dpr;
+        ctx.beginPath();
+        const span = w - 32 * dpr;
+        for (let i = 0; i < len; i++) {
+          const x = 16 * dpr + (i / (len - 1)) * span;
+          const v = (data[i] - 128) / 128;
+          const y = waveY + v * 28 * dpr;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. UI CONSTRUCTION & EVENT BINDINGS
+    // -------------------------------------------------------------------------
+    const presetGrid = document.getElementById('presetGrid');
+    const voiceList = document.getElementById('voiceList');
+    const amberDots = [];
+
+    // Build 4 Calm Presets
+    PRESETS.forEach(p => {
+      const btn = document.createElement('button');
+      btn.className = 'preset-chip' + (p.id === state.activePreset ? ' active' : '');
+      btn.dataset.preset = p.id;
+      btn.innerHTML = `<div class="p-name">${p.name}</div><div class="p-desc">${p.desc}</div>`;
+      btn.addEventListener('click', () => applyPreset(p));
+      presetGrid.appendChild(btn);
     });
-    syncCreakUI();
-  };
-  cPresetRow.appendChild(b);
-});
 
-const zoneMixer = document.getElementById('zoneMixer');
-ZONES.forEach((z, i) => {
-  const row = document.createElement('div');
-  row.className = 'mixer-row';
-  row.innerHTML = `<div class="led" id="zled${i}"></div>
-    <label>${z.name}</label>
-    <input type="range" id="zm${i}" min="0" max="1" step="0.01" value="${z.val}">
-    <span id="zmv${i}" style="text-align:right;color:var(--brass);">${Math.round(z.val*100)}%</span>
-    <button class="btn" id="zmute${i}" style="padding:3px 6px;">M</button>`;
-  zoneMixer.appendChild(row);
-  row.querySelector(`#zm${i}`).oninput = e => {
-    cs.z[i] = +e.target.value;
-    document.getElementById(`zmv${i}`).textContent = Math.round(cs.z[i]*100) + '%';
-  };
-  row.querySelector(`#zmute${i}`).onclick = e => {
-    cs.muted[i] = !cs.muted[i]; e.target.classList.toggle('active', cs.muted[i]);
-  };
-});
+    // Build 3-Voice Compact Mixer
+    VOICES.forEach((v, i) => {
+      const row = document.createElement('div');
+      row.className = 'voice-row';
+      row.innerHTML = `
+        <div class="voice-top">
+          <div class="voice-id">
+            <span class="amber-dot" id="dot-${i}"></span>
+            <div>
+              <div class="voice-name">${v.name}</div>
+              <div class="voice-sub">${v.sub}</div>
+            </div>
+          </div>
+          <button class="mute-btn" id="mute-${i}">ON</button>
+        </div>
+        <div class="voice-slider-line">
+          <input type="range" id="vvol-${i}" min="0" max="1" step="0.01" value="${v.defaultVol}" aria-label="${v.name} Volume" />
+          <span class="voice-vol-val mono" id="vval-${i}">${Math.round(v.defaultVol * 100)}%</span>
+        </div>
+      `;
+      voiceList.appendChild(row);
+      amberDots.push(row.querySelector(`#dot-${i}`));
 
-function syncCreakUI() {
-  document.getElementById('valMoist').textContent = cs.moist + '%';
-  document.getElementById('valHAge').textContent = cs.age + '%';
-  document.getElementById('valSea').textContent = cs.sea + '%';
-  document.getElementById('valCMaster').textContent = Math.round(cs.master*100) + '%';
-  const ab = document.getElementById('ambToggle');
-  ab.textContent = cs.amb ? 'Water-Slap Ambience ON' : 'Water-Slap Ambience OFF';
-  ab.classList.toggle('active', cs.amb);
-  if (ambGain) ambGain.gain.setTargetAtTime(cs.amb ? 0.22 : 0, ctx.currentTime, 0.15);
-}
+      const sl = row.querySelector(`#vvol-${i}`);
+      const vl = row.querySelector(`#vval-${i}`);
+      const mb = row.querySelector(`#mute-${i}`);
 
-document.getElementById('moistSl').oninput = e => { cs.moist = +e.target.value; syncCreakUI(); };
-document.getElementById('hAgeSl').oninput = e => { cs.age = +e.target.value; syncCreakUI(); };
-document.getElementById('seaSl').oninput = e => { cs.sea = +e.target.value; syncCreakUI(); };
-document.getElementById('cMaster').oninput = e => {
-  cs.master = +e.target.value; syncCreakUI();
-  if (masterGain && cs.running) masterGain.gain.setTargetAtTime(cs.master, ctx.currentTime, 0.08);
-};
-document.getElementById('ambToggle').onclick = () => { cs.amb = !cs.amb; syncCreakUI(); };
-document.getElementById('cRogue').onclick = () => { cs.impulse = 1.4; ZONES.forEach((_, i) => exciteZone(i, 1.1)); };
-document.getElementById('cSquall').onclick = () => { cs.impulse = 0.9; [0,1,3].forEach(i => exciteZone(i, 0.95)); };
+      sl.addEventListener('input', e => {
+        state.voices[i].vol = parseFloat(e.target.value);
+        vl.textContent = `${Math.round(state.voices[i].vol * 100)}%`;
+      });
 
-document.getElementById('toggleCreak').onclick = async e => {
-  if (!ctx) initCreakAudio();
-  if (ctx.state === 'suspended') await ctx.resume();
-  cs.running = !cs.running;
-  e.target.textContent = cs.running ? 'Disengage Audio' : 'Engage Audio';
-  e.target.classList.toggle('active', cs.running);
-  masterGain.gain.setTargetAtTime(cs.running ? cs.master : 0, ctx.currentTime, 0.15);
-};
+      mb.addEventListener('click', () => {
+        state.voices[i].muted = !state.voices[i].muted;
+        mb.textContent = state.voices[i].muted ? 'MUTE' : 'ON';
+        mb.classList.toggle('muted', state.voices[i].muted);
+      });
+    });
 
-const bc = document.getElementById('bpCanvas'), bg = bc.getContext('2d');
-let accum = 0;
+    function fmtWeight(v) {
+      const tag = v < 35 ? 'Light Planks' : v < 68 ? 'Balanced Oak' : 'Heavy Keel';
+      return `${v}% (${tag})`;
+    }
 
-function drawBP() {
-  cs.t += 0.022;
-  cs.impulse = Math.max(0, cs.impulse - 0.02);
-  const stress = (cs.sea / 100) * (0.4 + 0.6 * Math.abs(Math.sin(cs.t))) + cs.impulse;
+    function applyPreset(p) {
+      state.activePreset = p.id;
+      state.params.swellPeriod = p.swellPeriod;
+      state.params.activity = p.activity;
+      state.params.timberWeight = p.timberWeight;
+      state.params.warmth = p.warmth;
+      state.params.hullSpace = p.hullSpace;
 
-  accum += 0.016;
-  const interval = Math.max(0.22, 1.15 - (cs.sea / 100) * 0.72 - (cs.age / 100) * 0.2);
-  if (accum > interval) {
-    accum = 0;
-    const idx = Math.floor(Math.random() * ZONES.length);
-    if (Math.random() < 0.75) exciteZone(idx, 0.45 + stress * 0.6);
-  }
+      document.getElementById('swellPeriod').value = p.swellPeriod;
+      document.getElementById('swellPeriodVal').textContent = `${p.swellPeriod.toFixed(1)} s`;
 
-  bg.fillStyle = '#0c0b09'; bg.fillRect(0, 0, bc.width, bc.height);
-  bg.strokeStyle = 'rgba(200,159,93,0.45)'; bg.lineWidth = 2;
-  bg.beginPath();
-  bg.moveTo(190, 62); bg.lineTo(350, 62); bg.quadraticCurveTo(335, 148, 270, 154); bg.quadraticCurveTo(205, 148, 190, 62);
-  bg.stroke();
-  bg.beginPath(); bg.moveTo(270, 154); bg.lineTo(270, 16); bg.stroke();
+      document.getElementById('activity').value = p.activity;
+      document.getElementById('activityVal').textContent = `${p.activity}%`;
 
-  ZONES.forEach((z, i) => {
-    cs.slip[i] = Math.max(0, cs.slip[i] - 0.035);
-    document.getElementById(`zled${i}`).className = 'led' + (cs.slip[i] > 0.15 ? ' warn' : '');
-    const r = 6 + cs.slip[i] * 14;
-    bg.beginPath(); bg.arc(z.x, z.y, r, 0, Math.PI * 2);
-    bg.fillStyle = `rgba(217, 155, 75, ${0.18 + cs.slip[i] * 0.7})`;
-    bg.fill();
-  });
-  requestAnimationFrame(drawBP);
-}
-syncCreakUI();
-requestAnimationFrame(drawBP);
-</script>
+      document.getElementById('timberWeight').value = p.timberWeight;
+      document.getElementById('timberWeightVal').textContent = fmtWeight(p.timberWeight);
+
+      document.getElementById('warmth').value = p.warmth;
+      document.getElementById('warmthVal').textContent = `${p.warmth} Hz`;
+
+      document.getElementById('hullSpace').value = p.hullSpace;
+      document.getElementById('hullSpaceVal').textContent = `${p.hullSpace}%`;
+
+      p.vols.forEach((vol, i) => {
+        state.voices[i].vol = vol;
+        document.getElementById(`vvol-${i}`).value = vol;
+        document.getElementById(`vval-${i}`).textContent = `${Math.round(vol * 100)}%`;
+      });
+
+      document.querySelectorAll('.preset-chip').forEach(c => {
+        c.classList.toggle('active', c.dataset.preset === p.id);
+      });
+
+      audio.setWarmth(p.warmth);
+      audio.updateReverbMix();
+    }
+
+    // Sliders
+    document.getElementById('masterVol').addEventListener('input', e => {
+      state.masterVol = parseFloat(e.target.value);
+      document.getElementById('masterVolVal').textContent = `${Math.round(state.masterVol * 100)}%`;
+      if (state.running) audio.setMaster(state.masterVol);
+    });
+
+    document.getElementById('swellPeriod').addEventListener('input', e => {
+      state.params.swellPeriod = parseFloat(e.target.value);
+      document.getElementById('swellPeriodVal').textContent = `${state.params.swellPeriod.toFixed(1)} s`;
+    });
+
+    document.getElementById('activity').addEventListener('input', e => {
+      state.params.activity = parseInt(e.target.value, 10);
+      document.getElementById('activityVal').textContent = `${state.params.activity}%`;
+    });
+
+    document.getElementById('timberWeight').addEventListener('input', e => {
+      state.params.timberWeight = parseInt(e.target.value, 10);
+      document.getElementById('timberWeightVal').textContent = fmtWeight(state.params.timberWeight);
+    });
+
+    document.getElementById('warmth').addEventListener('input', e => {
+      state.params.warmth = parseInt(e.target.value, 10);
+      document.getElementById('warmthVal').textContent = `${state.params.warmth} Hz`;
+      audio.setWarmth(state.params.warmth);
+    });
+
+    document.getElementById('hullSpace').addEventListener('input', e => {
+      state.params.hullSpace = parseInt(e.target.value, 10);
+      document.getElementById('hullSpaceVal').textContent = `${state.params.hullSpace}%`;
+      audio.updateReverbMix();
+    });
+
+    // Start / Stop Audio
+    const toggleBtn = document.getElementById('toggleAudio');
+    const toggleLabel = document.getElementById('toggleLabel');
+    const dspStatus = document.getElementById('dspStatus');
+
+    async function ensureAudioStarted() {
+      if (!audio.ctx) await audio.init();
+      if (audio.ctx.state === 'suspended') await audio.ctx.resume();
+      if (!state.running) {
+        state.running = true;
+        audio.setMaster(state.masterVol);
+        toggleBtn.classList.add('active');
+        toggleLabel.textContent = 'Stop Audio';
+        dspStatus.textContent = `ACTIVE · ${audio.dspMode} OAK DSP`;
+      }
+    }
+
+    toggleBtn.addEventListener('click', async () => {
+      try {
+        if (!state.running) {
+          await ensureAudioStarted();
+        } else {
+          state.running = false;
+          audio.setMaster(0.0001);
+          toggleBtn.classList.remove('active');
+          toggleLabel.textContent = 'Start Ambient Hull';
+          dspStatus.textContent = 'PAUSED · PURE OAK';
+        }
+      } catch (err) {
+        console.error('Audio toggle error:', err);
+      }
+    });
+
+    // Manual Audition Buttons
+    document.getElementById('btnSoftGroan').addEventListener('click', async () => {
+      await ensureAudioStarted();
+      audio.sendDSP({ audition: 'groan' });
+    });
+
+    document.getElementById('btnGentleSettle').addEventListener('click', async () => {
+      await ensureAudioStarted();
+      audio.sendDSP({ audition: 'settle' });
+    });
+
+    // -------------------------------------------------------------------------
+    // 7. 60FPS ANIMATION & TELEMETRY LOOP
+    // -------------------------------------------------------------------------
+    let lastTime = performance.now();
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      updateSwell(dt);
+      audio.syncFromLoop();
+      drawStage();
+
+      const deg = (state.swell.roll * 180 / Math.PI).toFixed(1);
+      const anyGlow = Math.max(...state.voiceGlow);
+      const mood = !state.running ? 'Standby' : (anyGlow > 0.12 ? 'Timber Working' : 'Quiet Breathing');
+      swellReadout.textContent = `Swell Roll: ${deg}° · ${mood}`;
+
+      // Update soft amber voice activity dots
+      for (let i = 0; i < 3; i++) {
+        const g = state.running && !state.voices[i].muted ? state.voiceGlow[i] : 0;
+        if (g > 0.05) {
+          amberDots[i].style.background = `rgba(234, 185, 116, ${Math.min(1, 0.35 + g * 0.85)})`;
+          amberDots[i].style.boxShadow = `0 0 ${Math.round(6 + g * 10)}px rgba(226, 155, 69, ${g * 0.9})`;
+        } else {
+          amberDots[i].style.background = '#2a2824';
+          amberDots[i].style.boxShadow = 'none';
+        }
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    window.onload = () => {
+      resizeCanvas();
+      requestAnimationFrame(loop);
+    };
+  </script>
 </body>
 </html>
