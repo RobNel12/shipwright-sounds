@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shipwright — Physical-Modeling Naval Fire Engine</title>
+<style>
+  :root {
+    --bg: #090d12;
+    --panel: #111821;
+    --panel-alt: #16202c;
+    --border: #253444;
+    --border-warm: #4c3722;
+    --brass: #c89f5d;
+    --brass-bright: #e6c17e;
+    --ember: #e46b29;
+    --tar: #cf441e;
+    --hemp: #f0bc4d;
+    --canvas-col: #f7dc8c;
+    --text: #e6edf3;
+    --muted: #8a9eb2;
+    --danger: #d9534f;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #1c140f 0%, var(--bg) 65%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 14px;
+    line-height: 1.4;
+  }
+
+  .app {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    background: linear-gradient(180deg, #161f2a 0%, var(--panel) 100%);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--brass);
+    border-radius: 12px;
+    padding: 14px 18px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .title-group h1 {
+    margin: 0;
+    font-size: 1.12rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--brass-bright);
+  }
+
+  .title-group p {
+    margin: 3px 0 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .header-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .master-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+  }
+
+  .master-wrap span {
+    color: var(--brass-bright);
+    font-variant-numeric: tabular-nums;
+    min-width: 34px;
+    text-align: right;
+  }
+
+  .btn-primary {
+    background: linear-gradient(180deg, #dfa958 0%, #b07c32 100%);
+    color: #0b0e12;
+    border: 1px solid #f0c980;
+    border-radius: 9px;
+    padding: 10px 18px;
+    font-weight: 700;
+    font-size: 0.86rem;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    box-shadow: 0 3px 12px rgba(200, 159, 93, 0.25);
+    transition: transform 0.1s, filter 0.15s, box-shadow 0.2s;
+  }
+
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .btn-primary.active {
+    background: linear-gradient(180deg, #e87a38 0%, #b84218 100%);
+    color: #fff6ee;
+    border-color: #ffab70;
+    box-shadow: 0 0 18px rgba(228, 107, 41, 0.45);
+  }
+
+  /* Layout & Panels */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 14px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  }
+
+  .panel h2 {
+    margin: 0 0 11px;
+    font-size: 0.79rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--brass);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(200, 159, 93, 0.12);
+    border: 1px solid rgba(200, 159, 93, 0.3);
+    color: var(--brass-bright);
+    letter-spacing: 0.03em;
+  }
+
+  /* Buttons & Audition Pads */
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn {
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.08s;
+  }
+
+  .btn:hover {
+    border-color: var(--brass);
+    background: #1d2a38;
+  }
+
+  .btn:active { transform: scale(0.97); }
+
+  .btn.active {
+    background: rgba(200, 159, 93, 0.18);
+    border-color: var(--brass-bright);
+    color: var(--brass-bright);
+    font-weight: 600;
+  }
+
+  .btn-audition {
+    flex: 1 1 145px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: linear-gradient(180deg, #1b242f 0%, #141c24 100%);
+    border: 1px solid var(--border-warm);
+    color: #f3e4cf;
+    font-weight: 600;
+    padding: 10px 12px;
+  }
+
+  .btn-audition:hover {
+    border-color: var(--ember);
+    background: linear-gradient(180deg, #2b2019 0%, #1c1613 100%);
+  }
+
+  .btn-audition.flash {
+    border-color: var(--hemp);
+    box-shadow: 0 0 14px rgba(240, 188, 77, 0.45);
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Canvases & HUD */
+  .canvas-box {
+    position: relative;
+    width: 100%;
+    height: 200px;
+    background: #070a0e;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    overflow: hidden;
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .hud {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .hud-item {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .hud-item strong {
+    display: block;
+    font-size: 0.87rem;
+    color: var(--brass-bright);
+    font-variant-numeric: tabular-nums;
+    margin-top: 1px;
+  }
+
+  /* Sliders & Mixer */
+  .slider-row {
+    display: grid;
+    grid-template-columns: 175px 1fr 78px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 11px;
+    font-size: 0.81rem;
+  }
+
+  .slider-row label { color: var(--text); }
+
+  .slider-row span {
+    text-align: right;
+    color: var(--brass-bright);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.77rem;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--brass);
+    cursor: pointer;
+    height: 5px;
+  }
+
+  .mixer-row {
+    display: grid;
+    grid-template-columns: 11px 175px 1fr 44px 42px;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 9px;
+    font-size: 0.8rem;
+  }
+
+  .led {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #23303d;
+    transition: background 0.06s, box-shadow 0.06s;
+  }
+
+  .led.oak { background: #e88b3a; box-shadow: 0 0 8px #e88b3a; }
+  .led.tar { background: #e04a26; box-shadow: 0 0 8px #e04a26; }
+  .led.hemp { background: #f2c252; box-shadow: 0 0 8px #f2c252; }
+  .led.canvas { background: #ffda85; box-shadow: 0 0 8px #ffda85; }
+  .led.roar { background: #d96b38; box-shadow: 0 0 8px #d96b38; }
+
+  .mute-btn {
+    padding: 4px 7px;
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+
+  .mute-btn.active {
+    background: rgba(217, 83, 79, 0.22);
+    border-color: var(--danger);
+    color: #ff9c99;
+  }
+
+  @media (max-width: 640px) {
+    .slider-row { grid-template-columns: 132px 1fr 68px; }
+    .mixer-row { grid-template-columns: 10px 128px 1fr 38px 38px; font-size: 0.75rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- HEADER -->
+  <header>
+    <div class="title-group">
+      <h1>Shipwright — Physical-Modeling Naval Fire Engine</h1>
+      <p>Pure Stochastic Turbulence &amp; Broadband Micro-Explosion DSP (Zero Oscillators)</p>
+    </div>
+    <div class="header-controls">
+      <div class="master-wrap">
+        <label for="masterVol">Master</label>
+        <input id="masterVol" type="range" min="0" max="1" step="0.01" value="0.84" style="width:92px;">
+        <span id="valMaster">84%</span>
+      </div>
+      <button id="toggleAudio" class="btn-primary">Engage Fire Engine</button>
+    </div>
+  </header>
+
+  <!-- 5-PAD ISOLATED AUDITION BAR -->
+  <div class="panel">
+    <h2>
+      Isolated Physical-Model Audition Bar
+      <span id="dspModeBadge" class="badge">AudioWorklet Ready · Click Any Pad to Unlock</span>
+    </h2>
+    <div class="chip-row">
+      <button class="btn btn-audition" data-audition="oakPop">
+        <span class="dot" style="background:#e88b3a;"></span>Oak Pop &amp; Crackle
+      </button>
+      <button class="btn btn-audition" data-audition="tarFlare">
+        <span class="dot" style="background:#e04a26;"></span>Boiling Tar Flare
+      </button>
+      <button class="btn btn-audition" data-audition="flameGust">
+        <span class="dot" style="background:#d96b38;"></span>Flame Lap &amp; Gust
+      </button>
+      <button class="btn btn-audition" data-audition="hempCanvas">
+        <span class="dot" style="background:#ffda85;"></span>Hemp &amp; Canvas Flash
+      </button>
+      <button class="btn btn-audition" data-audition="timberCollapse">
+        <span class="dot" style="background:#d9534f;"></span>Timber Collapse
+      </button>
+    </div>
+  </div>
+
+  <!-- DUAL 60FPS VISUALIZERS -->
+  <div class="grid-2">
+    <div class="panel">
+      <h2>
+        Thermal Ember &amp; Flame Field
+        <span id="compartmentBadge" class="badge">Gun Deck</span>
+      </h2>
+      <div class="canvas-box">
+        <canvas id="fireCanvas"></canvas>
+      </div>
+      <div class="hud">
+        <div class="hud-item">Core Temp<strong id="hudTemp">680 °C</strong></div>
+        <div class="hud-item">Draft Speed<strong id="hudDraft">14.2 kt</strong></div>
+        <div class="hud-item">Active Grains<strong id="hudGrains">0 / 48</strong></div>
+        <div class="hud-item">Engine Status<strong id="hudStatus">Standby</strong></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>
+        Real-Time FFT Spectrum Analyzer
+        <span class="badge">Zero Oscillators · Q ≤ 1.2</span>
+      </h2>
+      <div class="canvas-box">
+        <canvas id="specCanvas"></canvas>
+      </div>
+      <div class="hud">
+        <div class="hud-item">Enclosure LPF<strong id="hudLpf">7.4 kHz</strong></div>
+        <div class="hud-item">Wood Early Refl<strong id="hudWet">14%</strong></div>
+        <div class="hud-item">Sap Moisture<strong id="hudMoist">48%</strong></div>
+        <div class="hud-item">Crackle Flux<strong id="hudFlux">0 /s</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5 CONFLAGRATION PRESETS -->
+  <div class="panel">
+    <h2>Naval Conflagration Presets</h2>
+    <div class="chip-row" id="presetRow"></div>
+  </div>
+
+  <!-- PHYSICAL PROPERTIES & 5-CHANNEL MIXER -->
+  <div class="grid-2">
+    <div class="panel">
+      <h2>Combustion &amp; Compartment Physics</h2>
+      <div class="slider-row">
+        <label for="slHeat">Fire Intensity / Heat</label>
+        <input id="slHeat" type="range" min="0" max="100" value="65">
+        <span id="valHeat">65%</span>
+      </div>
+      <div class="slider-row">
+        <label for="slMoisture">Wood Moisture / Sap Pops</label>
+        <input id="slMoisture" type="range" min="0" max="100" value="48">
+        <span id="valMoisture">48%</span>
+      </div>
+      <div class="slider-row">
+        <label for="slDraft">Draft / Wind Speed</label>
+        <input id="slDraft" type="range" min="0" max="100" value="50">
+        <span id="valDraft">50%</span>
+      </div>
+      <div class="slider-row">
+        <label for="slEnclosure">Compartment Enclosure</label>
+        <input id="slEnclosure" type="range" min="0" max="100" value="55">
+        <span id="valEnclosure">55% Gun Deck</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>5-Channel Material &amp; Convection Mixer</h2>
+      <div id="mixerContainer"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+ * 1. PURE STOCHASTIC TURBULENCE & BROADBAND MICRO-EXPLOSION DSP ENGINE
+ *    - ZERO oscillators, ZERO sine/triangle/sawtooth tones, ZERO Math.sin LFOs.
+ *    - ZERO pitched resonators or high-Q filters (strictly Q <= 1.2).
+ *    - Fixed-size 48-grain zero-GC pool for broadband micro-explosions.
+ *    - Compiled identically into inline AudioWorkletProcessor AND main thread
+ *      for automatic ScriptProcessorNode fallback.
+ * ============================================================================ */
+const FIRE_DSP_SOURCE = `
+class FireDSPEngine {
+  constructor(sampleRate) {
+    this.sr = sampleRate || 44100;
+    this.invSr = 1 / this.sr;
+    this.twoPi = Math.PI * 2;
+    this.seed = 0x6d2b79f5;
+
+    // Control parameters (0..1)
+    this.p = {
+      heat: 0.65,
+      moisture: 0.48,
+      draft: 0.50,
+      enclosure: 0.55,
+      mixOak: 0.90,
+      mixTar: 0.60,
+      mixHemp: 0.30,
+      mixCanvas: 0.20,
+      mixRoar: 0.80,
+      running: 0
+    };
+
+    // Smoothed controls
+    this.sHeat = 0.65;
+    this.sMoist = 0.48;
+    this.sDraft = 0.50;
+
+    // ------------------------------------------------------------------------
+    // 1. CONVECTIVE ROAR & TURBULENT AIR-RUSHING (2-pole Q=0.707 Butterworth)
+    // ------------------------------------------------------------------------
+    // Slow chaotic turbulence modulators (white noise -> 2-pole LP 1.2-5 Hz -> squared)
+    this.turbL1 = 0; this.turbL2 = 0;
+    this.turbR1 = 0; this.turbR2 = 0;
+
+    // Deep Sub-Rumble (35-160 Hz, Q=0.707) & Mid-Body Convection (180-950 Hz, Q=0.707)
+    this.subL = { x1:0, x2:0, y1:0, y2:0 };
+    this.subR = { x1:0, x2:0, y1:0, y2:0 };
+    this.midL = { x1:0, x2:0, y1:0, y2:0 };
+    this.midR = { x1:0, x2:0, y1:0, y2:0 };
+    this.midHpL = 0; this.midHpR = 0;
+
+    // Cached biquad coefficients (updated every block)
+    this.subC = { b0:0, b1:0, b2:0, a1:0, a2:0 };
+    this.midC = { b0:0, b1:0, b2:0, a1:0, a2:0 };
+
+    // ------------------------------------------------------------------------
+    // 2. FLAME LAPPING & DRAFT FLUTTER (3-13 Hz Bandpass -> Rectify^2 -> Warm LP)
+    // ------------------------------------------------------------------------
+    this.lapModL = { x1:0, x2:0, y1:0, y2:0 };
+    this.lapModR = { x1:0, x2:0, y1:0, y2:0 };
+    this.lapBedL = { x1:0, x2:0, y1:0, y2:0 };
+    this.lapBedR = { x1:0, x2:0, y1:0, y2:0 };
+    this.lapModC = { b0:0, b1:0, b2:0, a1:0, a2:0 };
+    this.lapBedC = { b0:0, b1:0, b2:0, a1:0, a2:0 };
+    this.gustEnv = 0;
+
+    // Canvas Sailcloth (550-2100 Hz Q=0.75 gated by stochastic 8-22 Hz burst env)
+    this.canvModL = { x1:0, x2:0, y1:0, y2:0 };
+    this.canvModR = { x1:0, x2:0, y1:0, y2:0 };
+    this.canvBpL  = { x1:0, x2:0, y1:0, y2:0 };
+    this.canvBpR  = { x1:0, x2:0, y1:0, y2:0 };
+    this.canvModC = { b0:0, b1:0, b2:0, a1:0, a2:0 };
+    this.canvBpC  = { b0:0, b1:0, b2:0, a1:0, a2:0 };
+    this.canvGate = 0;
+    this.canvGateTimer = 0;
+    this.canvFlashBoost = 0;
+
+    // ------------------------------------------------------------------------
+    // 3. FIXED-SIZE 48-GRAIN ZERO-GC POOL (Broadband Micro-Explosions)
+    //    No pitch, no ringing: white noise * exp(-t/tau) -> 1-pole HP/LP/BP
+    // ------------------------------------------------------------------------
+    this.GRAIN_COUNT = 48;
+    this.grains = [];
+    for (let i = 0; i < this.GRAIN_COUNT; i++) {
+      this.grains.push({
+        active: false,
+        delay: 0,
+        env: 0,
+        decay: 0.99,
+        amp: 0,
+        panL: 0.707,
+        panR: 0.707,
+        filterType: 0, // 0 = 1-pole HP, 1 = 1-pole LP, 2 = 1-pole BP (HP+LP)
+        cHp: 0.5,
+        cLp: 0.5,
+        hpPrevIn: 0,
+        hpPrevOut: 0,
+        lpState: 0,
+        chan: 0 // 0=oak, 1=tar, 2=hemp
+      });
+    }
+
+    // Stochastic clustering states (Oak crackle bursts & Hemp flare-ups)
+    this.oakClusterEnv = 0;
+    this.hempBurstTimer = 0;
+    this.hempBurstActive = 0;
+
+    // Volatile Tar Gas Flares (fixed pool of 4 noise-only sweeping LPF whooshes)
+    this.flares = [];
+    for (let i = 0; i < 4; i++) {
+      this.flares.push({
+        active: false,
+        t: 0,
+        dur: 1,
+        amp: 0,
+        panL: 0.707,
+        panR: 0.707,
+        lp1: 0,
+        lp2: 0
+      });
+    }
+
+    // DC Blocker (28 Hz 1-pole HP)
+    this.dcCoeff = Math.exp(-this.twoPi * 28 * this.invSr);
+    this.dcInL = 0; this.dcOutL = 0;
+    this.dcInR = 0; this.dcOutR = 0;
+
+    // Telemetry
+    this.meterOak = 0;
+    this.meterTar = 0;
+    this.meterHemp = 0;
+    this.meterCanvas = 0;
+    this.meterRoar = 0;
+    this.grainSpawns = 0;
+    this.activeGrains = 0;
+
+    this._updateFilterCoeffs(0.65, 0.50, 0.3);
+  }
+
+  rand() {
+    let x = this.seed;
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    this.seed = x;
+    return (x >>> 0) / 4294967296;
+  }
+
+  randBi() {
+    return this.rand() * 2 - 1;
+  }
+
+  // Standard 2-pole Butterworth/low-Q biquad design (strictly Q <= 1.2)
+  _calcLP(target, freq, Q) {
+    const f = Math.max(15, Math.min(this.sr * 0.42, freq));
+    const w0 = this.twoPi * f * this.invSr;
+    const cosW = Math.cos(w0);
+    const alpha = Math.sin(w0) / (2 * Math.min(1.2, Q));
+    const a0 = 1 + alpha;
+    target.b0 = ((1 - cosW) * 0.5) / a0;
+    target.b1 = (1 - cosW) / a0;
+    target.b2 = target.b0;
+    target.a1 = (-2 * cosW) / a0;
+    target.a2 = (1 - alpha) / a0;
+  }
+
+  _calcBP(target, freq, Q) {
+    const f = Math.max(2, Math.min(this.sr * 0.42, freq));
+    const w0 = this.twoPi * f * this.invSr;
+    const cosW = Math.cos(w0);
+    const alpha = Math.sin(w0) / (2 * Math.min(1.2, Q));
+    const a0 = 1 + alpha;
+    target.b0 = alpha / a0;
+    target.b1 = 0;
+    target.b2 = -alpha / a0;
+    target.a1 = (-2 * cosW) / a0;
+    target.a2 = (1 - alpha) / a0;
+  }
+
+  _runBiquad(st, c, x) {
+    const y = c.b0 * x + c.b1 * st.x1 + c.b2 * st.x2 - c.a1 * st.y1 - c.a2 * st.y2;
+    st.x2 = st.x1; st.x1 = x;
+    st.y2 = st.y1; st.y1 = y;
+    return y;
+  }
+
+  _updateFilterCoeffs(heat, draft, turb) {
+    // 1. Sub-rumble (35-160 Hz, Q=0.707) & Mid-body convection (180-950 Hz, Q=0.707)
+    const subF = 38 + heat * 65 + draft * 35 + turb * 28;
+    const midF = 190 + heat * 360 + draft * 260 + turb * 160;
+    this._calcLP(this.subC, subF, 0.707);
+    this._calcLP(this.midC, midF, 0.707);
+
+    // 2. Flame lapping modulator (3-13 Hz, Q=0.8) & warm lapping bed (45-240 Hz, Q=0.8)
+    const lapModF = 3.2 + draft * 7.8 + heat * 2.0;
+    const lapBedF = 55 + heat * 105 + draft * 75;
+    this._calcBP(this.lapModC, lapModF, 0.8);
+    this._calcLP(this.lapBedC, lapBedF, 0.8);
+
+    // 3. Canvas flutter modulator (8-22 Hz, Q=0.85) & papery bandpass (550-2100 Hz, Q=0.75)
+    const canvModF = 8.5 + draft * 12.5;
+    const canvBpF = 680 + draft * 920 + heat * 320;
+    this._calcBP(this.canvModC, canvModF, 0.85);
+    this._calcBP(this.canvBpC, canvBpF, 0.75);
+  }
+
+  setParams(obj) {
+    for (const k in obj) {
+      if (Object.prototype.hasOwnProperty.call(this.p, k)) {
+        this.p[k] = obj[k];
+      }
+    }
+  }
+
+  _allocGrain() {
+    let best = null;
+    let lowestEnv = 999;
+    for (let i = 0; i < this.GRAIN_COUNT; i++) {
+      const g = this.grains[i];
+      if (!g.active) return g;
+      if (g.env < lowestEnv) {
+        lowestEnv = g.env;
+        best = g;
+      }
+    }
+    return best;
+  }
+
+  _spawnGrain(tauSec, amp, filterType, fHp, fLp, chan, delaySamples, panOverride) {
+    const g = this._allocGrain();
+    if (!g) return;
+    g.active = true;
+    g.delay = delaySamples || 0;
+    g.env = 1.0;
+    g.decay = Math.exp(-this.invSr / Math.max(0.00012, tauSec));
+    g.amp = amp;
+    const pan = panOverride !== undefined ? panOverride : (this.randBi() * 0.78);
+    const angle = (pan + 1) * 0.25 * Math.PI;
+    g.panL = Math.cos(angle);
+    g.panR = Math.sin(angle);
+    g.filterType = filterType;
+    g.cHp = Math.exp(-this.twoPi * Math.min(this.sr * 0.44, fHp) * this.invSr);
+    g.cLp = 1 - Math.exp(-this.twoPi * Math.min(this.sr * 0.44, fLp) * this.invSr);
+    g.hpPrevIn = 0;
+    g.hpPrevOut = 0;
+    g.lpState = 0;
+    g.chan = chan;
+    this.grainSpawns++;
+  }
+
+  // Seasoned Oak: Sap / Steam-Pocket Dual-Stage Pop (low-mid thump + delayed sharp snap)
+  _spawnOakSapPop(strength) {
+    const pan = this.randBi() * 0.65;
+    // Stage 1: 3-8 ms dull low-mid noise thump (LP 180-420 Hz)
+    const thumpTau = 0.003 + this.rand() * 0.005;
+    const thumpLp = 180 + this.rand() * 240;
+    this._spawnGrain(thumpTau, (0.75 + this.rand() * 0.5) * strength, 1, 20, thumpLp, 0, 0, pan);
+
+    // Stage 2: 0-2 ms later, sharp broadband SNAP (HP 1.8-5.5 kHz, 1.5-4 ms decay)
+    const delaySamp = Math.floor((this.rand() * 0.002) * this.sr);
+    const snapTau = 0.0015 + this.rand() * 0.0025;
+    const snapHp = 1800 + this.rand() * 3700;
+    this._spawnGrain(snapTau, (0.85 + this.rand() * 0.55) * strength, 0, snapHp, 16000, 0, delaySamp, pan);
+  }
+
+  // Boiling Tar: Volatile Gas Flare (150-450 ms noise-only sweeping LPF 140->680->130 Hz)
+  _spawnTarFlare(strength) {
+    for (let i = 0; i < this.flares.length; i++) {
+      const fl = this.flares[i];
+      if (!fl.active) {
+        fl.active = true;
+        fl.t = 0;
+        fl.dur = Math.floor((0.15 + this.rand() * 0.30) * this.sr);
+        fl.amp = (0.55 + this.rand() * 0.35) * strength;
+        const pan = this.randBi() * 0.55;
+        const angle = (pan + 1) * 0.25 * Math.PI;
+        fl.panL = Math.cos(angle);
+        fl.panR = Math.sin(angle);
+        fl.lp1 = 0;
+        fl.lp2 = 0;
+        return;
+      }
+    }
+  }
+
+  triggerAudition(type) {
+    if (type === 'oakPop') {
+      // Realistic oak steam-pocket pop + cluster of dry snaps
+      this._spawnOakSapPop(1.25);
+      for (let i = 0; i < 9; i++) {
+        const delay = Math.floor((0.005 + this.rand() * 0.14) * this.sr);
+        const tau = 0.0005 + this.rand() * 0.0018;
+        const hp = 2400 + this.rand() * 4200;
+        const amp = 0.25 + Math.pow(this.rand(), 2.2) * 0.95;
+        this._spawnGrain(tau, amp, 0, hp, 16000, 0, delay);
+      }
+    } else if (type === 'tarFlare') {
+      // Wet resin sizzle + volatile pitch whoosh
+      this._spawnTarFlare(1.2);
+      for (let i = 0; i < 18; i++) {
+        const delay = Math.floor((this.rand() * 0.28) * this.sr);
+        const tau = 0.00018 + this.rand() * 0.00045;
+        const hp = 4200 + this.rand() * 6200;
+        const amp = 0.2 + Math.pow(this.rand(), 2.0) * 0.7;
+        this._spawnGrain(tau, amp, 0, hp, 16000, 1, delay);
+      }
+    } else if (type === 'flameGust') {
+      // Convective draft surge + warm flame-sheet flapping
+      this.gustEnv = 1.25;
+      this._spawnTarFlare(0.65);
+    } else if (type === 'hempCanvas') {
+      // Rapid papery sail flutter + dry hemp fiber burst
+      this.canvFlashBoost = 1.15;
+      this.hempBurstActive = 1.0;
+      this.hempBurstTimer = Math.floor(0.28 * this.sr);
+      for (let i = 0; i < 16; i++) {
+        const delay = Math.floor((this.rand() * 0.22) * this.sr);
+        const tau = 0.00025 + this.rand() * 0.00065;
+        const hp = 3200 + this.rand() * 5600;
+        const amp = 0.22 + Math.pow(this.rand(), 2.0) * 0.75;
+        this._spawnGrain(tau, amp, 2, hp, 10500, 2, delay);
+      }
+    } else if (type === 'timberCollapse') {
+      // Heavy dull low-passed impact thud + shower of 24 cascading ember crackles
+      this._spawnGrain(0.065, 1.45, 1, 20, 195, 0, 0, 0);
+      this._spawnGrain(0.032, 1.15, 1, 20, 340, 0, Math.floor(0.012 * this.sr), 0.15);
+      this.gustEnv = Math.max(this.gustEnv, 0.85);
+      for (let i = 0; i < 24; i++) {
+        const delay = Math.floor((0.015 + Math.pow(this.rand(), 1.5) * 0.45) * this.sr);
+        const tau = 0.0004 + this.rand() * 0.0022;
+        const hp = 2000 + this.rand() * 5200;
+        const amp = 0.2 + Math.pow(this.rand(), 2.4) * 1.05;
+        this._spawnGrain(tau, amp, 0, hp, 16000, 0, delay);
+      }
+    }
+  }
+
+  processBlock(outL, outR) {
+    const n = outL.length;
+    const run = this.p.running > 0.5;
+
+    this.sHeat += (this.p.heat - this.sHeat) * 0.06;
+    this.sMoist += (this.p.moisture - this.sMoist) * 0.06;
+    this.sDraft += (this.p.draft - this.sDraft) * 0.06;
+
+    const heat = this.sHeat;
+    const moist = this.sMoist;
+    const draft = this.sDraft;
+
+    // Turbulence lowpass coefficient (1.2 - 5.0 Hz)
+    const turbHz = 1.2 + draft * 2.6 + heat * 1.2;
+    const turbC = 1 - Math.exp(-this.twoPi * turbHz * this.invSr);
+    const midHpC = Math.exp(-this.twoPi * 125 * this.invSr);
+
+    // Update biquad coefficients once per block using live smoothed turbulence
+    const blockTurb = Math.min(1.5, (this.turbL2 * this.turbL2 + this.turbR2 * this.turbR2) * 140);
+    this._updateFilterCoeffs(heat, draft, blockTurb);
+
+    // Stochastic grain rates per sample
+    const oakRate = (2.5 + heat * 26.0 + this.oakClusterEnv * 38.0) * this.invSr;
+    const sapRate = (0.15 + heat * 1.6) * moist * this.invSr;
+    const tarSizzleRate = (12.0 + heat * 85.0) * this.invSr;
+    const tarFlareRate = (0.04 + heat * 0.35 + draft * 0.15) * this.invSr;
+    const hempRate = (16.0 + heat * 65.0 + draft * 35.0) * this.invSr;
+
+    let pkOak = 0, pkTar = 0, pkHemp = 0, pkCanvas = 0, pkRoar = 0;
+
+    for (let i = 0; i < n; i++) {
+      let oakL = 0, oakR = 0;
+      let tarL = 0, tarR = 0;
+      let hempL = 0, hempR = 0;
+      let canvL = 0, canvR = 0;
+      let roarL = 0, roarR = 0;
+
+      // ======================================================================
+      // 1. CONVECTIVE ROAR & FLAME LAPPING (Pure Stochastic Turbulence)
+      // ======================================================================
+      // Slow chaotic turbulence envelopes (2-pole LP white noise -> rectified & squared)
+      this.turbL1 += (this.randBi() - this.turbL1) * turbC;
+      this.turbL2 += (this.turbL1 - this.turbL2) * turbC;
+      this.turbR1 += (this.randBi() - this.turbR1) * turbC;
+      this.turbR2 += (this.turbR1 - this.turbR2) * turbC;
+
+      const envTurbL = 0.25 + Math.min(1.6, Math.max(0, this.turbL2) * Math.max(0, this.turbL2) * 320);
+      const envTurbR = 0.25 + Math.min(1.6, Math.max(0, this.turbR2) * Math.max(0, this.turbR2) * 320);
+
+      // Decay audition gust boost
+      if (this.gustEnv > 0.001) this.gustEnv *= 0.99993;
+      const roarDrive = (run ? (0.12 + heat * 0.65 + draft * 0.42) : 0) + this.gustEnv * 0.85;
+
+      if (roarDrive > 0.002 && (this.p.mixRoar > 0.01 || this.gustEnv > 0.01)) {
+        const wL = this.randBi();
+        const wR = this.randBi();
+
+        // Deep Sub-Rumble (35-160 Hz, Q=0.707)
+        const subOutL = this._runBiquad(this.subL, this.subC, wL) * envTurbL;
+        const subOutR = this._runBiquad(this.subR, this.subC, wR) * envTurbR;
+
+        // Mid-Body Convection Roar (180-950 Hz, Q=0.707, highpassed >125 Hz)
+        const midRawL = this._runBiquad(this.midL, this.midC, wL);
+        const midRawR = this._runBiquad(this.midR, this.midC, wR);
+        this.midHpL = midHpC * (this.midHpL + midRawL);
+        this.midHpR = midHpC * (this.midHpR + midRawR);
+        const midOutL = (midRawL - this.midHpL * 0.5) * (0.4 + envTurbL * 0.6);
+        const midOutR = (midRawR - this.midHpR * 0.5) * (0.4 + envTurbR * 0.6);
+
+        // Flame Lapping (3-13 Hz bandpass -> half-wave rectify & square -> warm LP bed)
+        const lapML = this._runBiquad(this.lapModL, this.lapModC, this.randBi());
+        const lapMR = this._runBiquad(this.lapModR, this.lapModC, this.randBi());
+        const lapEnvL = lapML > 0 ? Math.min(2.2, lapML * lapML * 420) : 0;
+        const lapEnvR = lapMR > 0 ? Math.min(2.2, lapMR * lapMR * 420) : 0;
+
+        const lapBedOutL = this._runBiquad(this.lapBedL, this.lapBedC, this.randBi()) * lapEnvL;
+        const lapBedOutR = this._runBiquad(this.lapBedR, this.lapBedC, this.randBi()) * lapEnvR;
+
+        const mixR = this.gustEnv > 0.02 ? Math.max(this.p.mixRoar, 0.85) : this.p.mixRoar;
+        roarL = (subOutL * 0.95 + midOutL * 0.42 + lapBedOutL * 0.92) * roarDrive * mixR;
+        roarR = (subOutR * 0.95 + midOutR * 0.42 + lapBedOutR * 0.92) * roarDrive * mixR;
+      }
+
+      // ======================================================================
+      // 2. CANVAS SAILCLOTH FLUTTER (550-2100 Hz Q=0.75 * 8-22 Hz Stochastic Gate)
+      // ======================================================================
+      if (this.canvFlashBoost > 0.001) this.canvFlashBoost *= 0.99985;
+      const canvDrive = (run ? (heat * 0.45 + draft * 0.75) : 0) + this.canvFlashBoost;
+
+      if (canvDrive > 0.01 && (this.p.mixCanvas > 0.01 || this.canvFlashBoost > 0.01)) {
+        this.canvGateTimer--;
+        if (this.canvGateTimer <= 0) {
+          this.canvGateTimer = Math.floor((0.06 + this.rand() * 0.24) * this.sr);
+          this.canvGate = this.rand() < (0.35 + draft * 0.55) ? (0.4 + this.rand() * 0.6) : 0.08;
+        }
+        const cModL = this._runBiquad(this.canvModL, this.canvModC, this.randBi());
+        const cModR = this._runBiquad(this.canvModR, this.canvModC, this.randBi());
+        const cEnvL = cModL > 0 ? Math.min(2.0, cModL * cModL * 260) : 0;
+        const cEnvR = cModR > 0 ? Math.min(2.0, cModR * cModR * 260) : 0;
+
+        const cBpL = this._runBiquad(this.canvBpL, this.canvBpC, this.randBi());
+        const cBpR = this._runBiquad(this.canvBpR, this.canvBpC, this.randBi());
+        const cMix = this.canvFlashBoost > 0.02 ? Math.max(this.p.mixCanvas, 0.85) : this.p.mixCanvas;
+
+        canvL = cBpL * cEnvL * (this.canvGate + this.canvFlashBoost) * canvDrive * 0.52 * cMix;
+        canvR = cBpR * cEnvR * (this.canvGate + this.canvFlashBoost) * canvDrive * 0.52 * cMix;
+      }
+
+      // ======================================================================
+      // 3. MATERIAL-SPECIFIC BROADBAND MICRO-EXPLOSION SPAWNERS
+      // ======================================================================
+      this.oakClusterEnv *= 0.9994;
+      if (run && heat > 0.02) {
+        // Seasoned Oak & Pine Timber
+        if (this.p.mixOak > 0.01) {
+          if (this.rand() < oakRate) {
+            // Power-law amplitude distribution: quiet ticks + occasional loud sharp CRACKS
+            const amp = 0.08 + Math.pow(this.rand(), 3.2) * (0.95 + heat * 0.65);
+            const tau = 0.0004 + this.rand() * 0.0018; // 0.4 - 2.2 ms
+            const hp = 2200 + this.rand() * 4600;     // 2.2 - 6.8 kHz
+            this._spawnGrain(tau, amp, 0, hp, 16000, 0, 0);
+            if (amp > 0.45) this.oakClusterEnv = Math.min(1.0, this.oakClusterEnv + 0.35);
+          }
+          if (moist > 0.02 && this.rand() < sapRate) {
+            this._spawnOakSapPop(0.55 + heat * 0.55);
+          }
+        }
+
+        // Boiling Pine Tar, Pitch & Oakum
+        if (this.p.mixTar > 0.01) {
+          if (this.rand() < tarSizzleRate) {
+            const amp = 0.06 + Math.pow(this.rand(), 2.8) * (0.55 + heat * 0.45);
+            const tau = 0.00015 + this.rand() * 0.00045; // 0.15 - 0.6 ms wet fry
+            const hp = 4000 + this.rand() * 6500;        // 4.0 - 10.5 kHz
+            this._spawnGrain(tau, amp, 0, hp, 16000, 1, 0);
+          }
+          if (this.rand() < tarFlareRate) {
+            this._spawnTarFlare(0.5 + heat * 0.5);
+          }
+        }
+
+        // Tarred Hemp Rigging (erratic 80-250 ms flare-up bursts)
+        if (this.p.mixHemp > 0.01) {
+          this.hempBurstTimer--;
+          if (this.hempBurstTimer <= 0) {
+            if (this.hempBurstActive > 0.5) {
+              this.hempBurstActive = 0;
+              this.hempBurstTimer = Math.floor((0.18 + this.rand() * (1.2 - heat * 0.8)) * this.sr);
+            } else {
+              this.hempBurstActive = 1;
+              this.hempBurstTimer = Math.floor((0.08 + this.rand() * 0.17) * this.sr);
+            }
+          }
+          if (this.hempBurstActive > 0.5 && this.rand() < hempRate) {
+            const amp = 0.08 + Math.pow(this.rand(), 2.6) * (0.6 + heat * 0.4);
+            const tau = 0.0002 + this.rand() * 0.0007; // 0.2 - 0.9 ms
+            const hp = 3200 + this.rand() * 5800;      // 3.2 - 9.0 kHz
+            this._spawnGrain(tau, amp, 2, hp, 11000, 2, 0);
+          }
+        }
+      }
+
+      // ======================================================================
+      // 4. RENDER FIXED-SIZE 48-GRAIN POOL (ZERO GC, ZERO PITCH)
+      // ======================================================================
+      let activeCount = 0;
+      for (let gIdx = 0; gIdx < this.GRAIN_COUNT; gIdx++) {
+        const g = this.grains[gIdx];
+        if (!g.active) continue;
+        activeCount++;
+        if (g.delay > 0) {
+          g.delay--;
+          continue;
+        }
+        const x = this.randBi() * g.env * g.amp;
+        let y = x;
+        if (g.filterType === 0) {
+          // 1-pole highpass
+          y = g.cHp * (g.hpPrevOut + x - g.hpPrevIn);
+          g.hpPrevIn = x;
+          g.hpPrevOut = y;
+        } else if (g.filterType === 1) {
+          // 1-pole lowpass
+          g.lpState += (x - g.lpState) * g.cLp;
+          y = g.lpState;
+        } else {
+          // 1-pole bandpass (HP -> LP, strictly zero resonance)
+          const hp = g.cHp * (g.hpPrevOut + x - g.hpPrevIn);
+          g.hpPrevIn = x;
+          g.hpPrevOut = hp;
+          g.lpState += (hp - g.lpState) * g.cLp;
+          y = g.lpState;
+        }
+
+        const outGL = y * g.panL;
+        const outGR = y * g.panR;
+        if (g.chan === 0) { oakL += outGL; oakR += outGR; }
+        else if (g.chan === 1) { tarL += outGL; tarR += outGR; }
+        else { hempL += outGL; hempR += outGR; }
+
+        g.env *= g.decay;
+        if (g.env < 0.0015) g.active = false;
+      }
+      this.activeGrains = activeCount;
+
+      // Render active Volatile Tar Gas Flares (noise-only sweeping LPF 140->680->130 Hz)
+      for (let fIdx = 0; fIdx < this.flares.length; fIdx++) {
+        const fl = this.flares[fIdx];
+        if (!fl.active) continue;
+        const u = fl.t / fl.dur;
+        // Asymmetric rise (0..0.28) and smooth exponential fall (0.28..1.0)
+        const env = u < 0.28 ? (u / 0.28) : Math.exp(-(u - 0.28) * 3.8);
+        const sweepHz = 135 + env * 545; // 135 -> 680 -> 135 Hz
+        const c = 1 - Math.exp(-this.twoPi * sweepHz * this.invSr);
+        const w = this.randBi() * env * fl.amp;
+        fl.lp1 += (w - fl.lp1) * c;
+        fl.lp2 += (fl.lp1 - fl.lp2) * c;
+        tarL += fl.lp2 * fl.panL * 1.4;
+        tarR += fl.lp2 * fl.panR * 1.4;
+        fl.t++;
+        if (fl.t >= fl.dur) fl.active = false;
+      }
+
+      // Apply channel mixer gains (audition events bypass mute/zero only if engine is standby)
+      const gOak = run ? this.p.mixOak : Math.max(this.p.mixOak, 0.85);
+      const gTar = run ? this.p.mixTar : Math.max(this.p.mixTar, 0.85);
+      const gHemp = run ? this.p.mixHemp : Math.max(this.p.mixHemp, 0.85);
+
+      oakL *= gOak; oakR *= gOak;
+      tarL *= gTar; tarR *= gTar;
+      hempL *= gHemp; hempR *= gHemp;
+
+      // Peak meters
+      const aOak = Math.abs(oakL) + Math.abs(oakR);
+      const aTar = Math.abs(tarL) + Math.abs(tarR);
+      const aHemp = Math.abs(hempL) + Math.abs(hempR);
+      const aCanv = Math.abs(canvL) + Math.abs(canvR);
+      const aRoar = Math.abs(roarL) + Math.abs(roarR);
+      if (aOak > pkOak) pkOak = aOak;
+      if (aTar > pkTar) pkTar = aTar;
+      if (aHemp > pkHemp) pkHemp = aHemp;
+      if (aCanv > pkCanvas) pkCanvas = aCanv;
+      if (aRoar > pkRoar) pkRoar = aRoar;
+
+      // Sum, DC-block (28 Hz), and gentle analog soft saturation (tanh)
+      const sumL = oakL + tarL + hempL + canvL + roarL;
+      const sumR = oakR + tarR + hempR + canvR + roarR;
+
+      const dcL = this.dcCoeff * (this.dcOutL + sumL - this.dcInL);
+      this.dcInL = sumL; this.dcOutL = dcL;
+
+      const dcR = this.dcCoeff * (this.dcOutR + sumR - this.dcInR);
+      this.dcInR = sumR; this.dcOutR = dcR;
+
+      outL[i] = Math.tanh(dcL * 1.15) * 0.92;
+      outR[i] = Math.tanh(dcR * 1.15) * 0.92;
+    }
+
+    this.meterOak = Math.max(pkOak, this.meterOak * 0.78);
+    this.meterTar = Math.max(pkTar, this.meterTar * 0.78);
+    this.meterHemp = Math.max(pkHemp, this.meterHemp * 0.78);
+    this.meterCanvas = Math.max(pkCanvas, this.meterCanvas * 0.78);
+    this.meterRoar = Math.max(pkRoar, this.meterRoar * 0.78);
+  }
+}
+`;
+
+// Compile FireDSPEngine into main thread for automatic ScriptProcessorNode fallback
+const FireDSPEngineLocal = new Function(FIRE_DSP_SOURCE + '\nreturn FireDSPEngine;')();
+
+/* ============================================================================
+ * 2. CHANNELS, 5 NAVAL CONFLAGRATION PRESETS & APPLICATION STATE
+ * ============================================================================ */
+const CHANNELS = [
+  { id: 'Oak',    name: 'Seasoned Oak & Timber',      ledClass: 'oak',    val: 0.90 },
+  { id: 'Tar',    name: 'Boiling Pine Tar',           ledClass: 'tar',    val: 0.60 },
+  { id: 'Hemp',   name: 'Tarred Hemp Rigging',        ledClass: 'hemp',   val: 0.30 },
+  { id: 'Canvas', name: 'Canvas Sailcloth',           ledClass: 'canvas', val: 0.20 },
+  { id: 'Roar',   name: 'Convective Roar & Lapping',  ledClass: 'roar',   val: 0.80 }
+];
+
+const PRESETS = [
+  {
+    name: 'Galley Hearth (Cozy Oak)',
+    heat: 34, moisture: 42, draft: 20, enclosure: 45,
+    mix: [0.92, 0.0, 0.0, 0.0, 0.42]
+  },
+  {
+    name: 'Caulking Pitch Pot',
+    heat: 58, moisture: 30, draft: 32, enclosure: 35,
+    mix: [0.48, 0.96, 0.0, 0.0, 0.48]
+  },
+  {
+    name: 'Burning Rigging & Sail',
+    heat: 76, moisture: 25, draft: 88, enclosure: 8,
+    mix: [0.35, 0.45, 0.95, 0.94, 0.82]
+  },
+  {
+    name: 'Gun Deck Fire',
+    heat: 74, moisture: 56, draft: 52, enclosure: 72,
+    mix: [0.94, 0.72, 0.32, 0.18, 0.86]
+  },
+  {
+    name: 'Full Ship Conflagration',
+    heat: 96, moisture: 60, draft: 92, enclosure: 46,
+    mix: [1.0, 0.92, 0.86, 0.88, 1.0]
+  }
+];
+
+const state = {
+  running: false,
+  master: 0.84,
+  heat: 74,
+  moisture: 56,
+  draft: 52,
+  enclosure: 72,
+  mix: [0.94, 0.72, 0.32, 0.18, 0.86],
+  muted: [false, false, false, false, false],
+  meters: [0, 0, 0, 0, 0],
+  activeGrains: 0,
+  crackleFlux: 0
+};
+
+/* ============================================================================
+ * 3. WEB AUDIO GRAPH (Worklet/Fallback -> Enclosure LPF + Wood IR -> Comp)
+ * ============================================================================ */
+let ctx = null;
+let dspNode = null;
+let localEngine = null;
+let useWorklet = false;
+let enclosureLpf = null;
+let dryGain = null;
+let wetGain = null;
+let masterGain = null;
+let analyser = null;
+let freqData = null;
+
+function createWoodEarlyReflectionsIR(audioCtx) {
+  // Subtle 0.35 s exponential noise IR lowpassed at 1.6 kHz (heavily damped wood)
+  const len = Math.floor(audioCtx.sampleRate * 0.35);
+  const buf = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+  const lpCoeff = 1 - Math.exp(-2 * Math.PI * 1600 / audioCtx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    let lp1 = 0, lp2 = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / len;
+      const raw = (Math.random() * 2 - 1) * Math.exp(-t * 5.2);
+      lp1 += (raw - lp1) * lpCoeff;
+      lp2 += (lp1 - lp2) * lpCoeff;
+      d[i] = lp2 * 1.4;
+    }
+  }
+  return buf;
+}
+
+async function initAudio() {
+  if (ctx) return;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  ctx = new AudioCtx();
+
+  // Gentle master lowpass (11 kHz -> 3.8 kHz, strictly Q=0.707)
+  enclosureLpf = ctx.createBiquadFilter();
+  enclosureLpf.type = 'lowpass';
+  enclosureLpf.Q.value = 0.707;
+  enclosureLpf.frequency.value = 7400;
+
+  // Short wooden early-reflections ConvolverNode (max 28% wet)
+  const convolver = ctx.createConvolver();
+  convolver.buffer = createWoodEarlyReflectionsIR(ctx);
+
+  dryGain = ctx.createGain();
+  wetGain = ctx.createGain();
+
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -10;
+  comp.knee.value = 14;
+  comp.ratio.value = 3.2;
+  comp.attack.value = 0.008;
+  comp.release.value = 0.14;
+
+  masterGain = ctx.createGain();
+  masterGain.gain.value = state.master;
+
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 1024;
+  analyser.smoothingTimeConstant = 0.78;
+  freqData = new Uint8Array(analyser.frequencyBinCount);
+
+  // Try inline AudioWorkletProcessor first, fallback to ScriptProcessorNode
+  try {
+    if (ctx.audioWorklet) {
+      const workletCode = `
+        ${FIRE_DSP_SOURCE}
+        class FireWorkletProcessor extends AudioWorkletProcessor {
+          constructor() {
+            super();
+            this.engine = new FireDSPEngine(sampleRate);
+            this.tick = 0;
+            this.port.onmessage = (e) => {
+              const msg = e.data;
+              if (msg.type === 'params') this.engine.setParams(msg.data);
+              else if (msg.type === 'audition') this.engine.triggerAudition(msg.sound);
+            };
+          }
+          process(inputs, outputs) {
+            const out = outputs[0];
+            if (!out || out.length < 2) return true;
+            this.engine.processBlock(out[0], out[1]);
+            this.tick++;
+            if (this.tick >= 16) {
+              this.tick = 0;
+              this.port.postMessage({
+                meters: [
+                  this.engine.meterOak,
+                  this.engine.meterTar,
+                  this.engine.meterHemp,
+                  this.engine.meterCanvas,
+                  this.engine.meterRoar
+                ],
+                activeGrains: this.engine.activeGrains,
+                spawns: this.engine.grainSpawns
+              });
+              this.engine.grainSpawns = 0;
+            }
+            return true;
+          }
+        }
+        registerProcessor('shipwright-fire-processor-v2', FireWorkletProcessor);
+      `;
+      const blob = new Blob([workletCode], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      await ctx.audioWorklet.addModule(url);
+      URL.revokeObjectURL(url);
+
+      dspNode = new AudioWorkletNode(ctx, 'shipwright-fire-processor-v2', {
+        numberOfInputs: 0,
+        numberOfOutputs: 1,
+        outputChannelCount: [2]
+      });
+      dspNode.port.onmessage = (e) => {
+        state.meters = e.data.meters;
+        state.activeGrains = e.data.activeGrains;
+        state.crackleFlux = Math.round(e.data.spawns * (ctx.sampleRate / (128 * 16)));
+      };
+      useWorklet = true;
+      document.getElementById('dspModeBadge').textContent = 'AudioWorklet Active · Pure Stochastic DSP';
+    }
+  } catch (err) {
+    useWorklet = false;
+  }
+
+  if (!useWorklet) {
+    localEngine = new FireDSPEngineLocal(ctx.sampleRate);
+    dspNode = ctx.createScriptProcessor(512, 0, 2);
+    let spTick = 0;
+    dspNode.onaudioprocess = (e) => {
+      localEngine.processBlock(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1));
+      spTick++;
+      if (spTick >= 4) {
+        spTick = 0;
+        state.meters = [
+          localEngine.meterOak,
+          localEngine.meterTar,
+          localEngine.meterHemp,
+          localEngine.meterCanvas,
+          localEngine.meterRoar
+        ];
+        state.activeGrains = localEngine.activeGrains;
+        state.crackleFlux = Math.round(localEngine.grainSpawns * (ctx.sampleRate / (512 * 4)));
+        localEngine.grainSpawns = 0;
+      }
+    };
+    document.getElementById('dspModeBadge').textContent = 'ScriptProcessor Fallback Active';
+  }
+
+  dspNode.connect(enclosureLpf);
+  enclosureLpf.connect(dryGain);
+  enclosureLpf.connect(convolver);
+  convolver.connect(wetGain);
+  dryGain.connect(comp);
+  wetGain.connect(comp);
+  comp.connect(masterGain);
+  masterGain.connect(analyser);
+  analyser.connect(ctx.destination);
+
+  pushParamsToDSP();
+  updateCompartmentAcoustics();
+}
+
+function pushParamsToDSP() {
+  const payload = {
+    heat: state.heat / 100,
+    moisture: state.moisture / 100,
+    draft: state.draft / 100,
+    enclosure: state.enclosure / 100,
+    mixOak: state.muted[0] ? 0 : state.mix[0],
+    mixTar: state.muted[1] ? 0 : state.mix[1],
+    mixHemp: state.muted[2] ? 0 : state.mix[2],
+    mixCanvas: state.muted[3] ? 0 : state.mix[3],
+    mixRoar: state.muted[4] ? 0 : state.mix[4],
+    running: state.running ? 1 : 0
+  };
+  if (useWorklet && dspNode) {
+    dspNode.port.postMessage({ type: 'params', data: payload });
+  } else if (localEngine) {
+    localEngine.setParams(payload);
+  }
+}
+
+function updateCompartmentAcoustics() {
+  const enc = state.enclosure / 100;
+  // 11 kHz (Open Quarterdeck) -> 3.8 kHz (Sealed Hold)
+  const lpfHz = 11000 - enc * 7200;
+  const wet = enc * 0.28; // max 28% wet
+
+  document.getElementById('hudLpf').textContent = (lpfHz / 1000).toFixed(1) + ' kHz';
+  document.getElementById('hudWet').textContent = Math.round(wet * 100) + '%';
+
+  const compName = enc < 0.25 ? 'Open Quarterdeck' : enc < 0.72 ? 'Gun Deck' : 'Sealed Hold';
+  document.getElementById('compartmentBadge').textContent = compName;
+  document.getElementById('valEnclosure').textContent = `${state.enclosure}% ${compName.split(' ')[0]}`;
+
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  enclosureLpf.frequency.setTargetAtTime(lpfHz, now, 0.08);
+  dryGain.gain.setTargetAtTime(1.0 - wet * 0.35, now, 0.08);
+  wetGain.gain.setTargetAtTime(wet, now, 0.08);
+}
+
+/* ============================================================================
+ * 4. UI CONSTRUCTION & EVENT HANDLERS
+ * ============================================================================ */
+const presetRow = document.getElementById('presetRow');
+PRESETS.forEach((p, idx) => {
+  const btn = document.createElement('button');
+  btn.className = 'btn' + (idx === 3 ? ' active' : '');
+  btn.textContent = p.name;
+  btn.onclick = () => {
+    document.querySelectorAll('#presetRow .btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyPreset(p);
+  };
+  presetRow.appendChild(btn);
+});
+
+const mixerContainer = document.getElementById('mixerContainer');
+CHANNELS.forEach((ch, i) => {
+  const row = document.createElement('div');
+  row.className = 'mixer-row';
+  row.innerHTML = `
+    <div class="led" id="led${i}"></div>
+    <label for="mix${i}">${ch.name}</label>
+    <input type="range" id="mix${i}" min="0" max="1" step="0.01" value="${ch.val}">
+    <span id="mixVal${i}" style="text-align:right;color:var(--brass-bright);font-variant-numeric:tabular-nums;">${Math.round(ch.val * 100)}%</span>
+    <button class="btn mute-btn" id="mute${i}">M</button>
+  `;
+  mixerContainer.appendChild(row);
+
+  row.querySelector(`#mix${i}`).oninput = (e) => {
+    state.mix[i] = parseFloat(e.target.value);
+    document.getElementById(`mixVal${i}`).textContent = Math.round(state.mix[i] * 100) + '%';
+    pushParamsToDSP();
+  };
+  row.querySelector(`#mute${i}`).onclick = (e) => {
+    state.muted[i] = !state.muted[i];
+    e.target.classList.toggle('active', state.muted[i]);
+    pushParamsToDSP();
+  };
+});
+
+function applyPreset(p) {
+  state.heat = p.heat;
+  state.moisture = p.moisture;
+  state.draft = p.draft;
+  state.enclosure = p.enclosure;
+  state.mix = [...p.mix];
+
+  document.getElementById('slHeat').value = p.heat;
+  document.getElementById('slMoisture').value = p.moisture;
+  document.getElementById('slDraft').value = p.draft;
+  document.getElementById('slEnclosure').value = p.enclosure;
+
+  p.mix.forEach((v, i) => {
+    document.getElementById(`mix${i}`).value = v;
+    document.getElementById(`mixVal${i}`).textContent = Math.round(v * 100) + '%';
+  });
+
+  syncReadouts();
+  pushParamsToDSP();
+  updateCompartmentAcoustics();
+}
+
+function syncReadouts() {
+  document.getElementById('valHeat').textContent = state.heat + '%';
+  document.getElementById('valMoisture').textContent = state.moisture + '%';
+  document.getElementById('valDraft').textContent = state.draft + '%';
+  document.getElementById('valMaster').textContent = Math.round(state.master * 100) + '%';
+
+  const coreTemp = Math.round(210 + state.heat * 7.8 + state.draft * 1.4);
+  const draftKt = (1.0 + (state.draft / 100) * 29.0).toFixed(1);
+
+  document.getElementById('hudTemp').textContent = coreTemp + ' °C';
+  document.getElementById('hudDraft').textContent = draftKt + ' kt';
+  document.getElementById('hudMoist').textContent = state.moisture + '%';
+  document.getElementById('hudStatus').textContent = state.running ? 'Burning' : 'Standby';
+  updateCompartmentAcoustics();
+}
+
+document.getElementById('slHeat').oninput = (e) => { state.heat = +e.target.value; syncReadouts(); pushParamsToDSP(); };
+document.getElementById('slMoisture').oninput = (e) => { state.moisture = +e.target.value; syncReadouts(); pushParamsToDSP(); };
+document.getElementById('slDraft').oninput = (e) => { state.draft = +e.target.value; syncReadouts(); pushParamsToDSP(); };
+document.getElementById('slEnclosure').oninput = (e) => { state.enclosure = +e.target.value; syncReadouts(); pushParamsToDSP(); };
+
+document.getElementById('masterVol').oninput = (e) => {
+  state.master = parseFloat(e.target.value);
+  document.getElementById('valMaster').textContent = Math.round(state.master * 100) + '%';
+  if (masterGain && ctx) masterGain.gain.setTargetAtTime(state.master, ctx.currentTime, 0.05);
+};
+
+// Engage Fire Engine toggle
+document.getElementById('toggleAudio').onclick = async (e) => {
+  await initAudio();
+  if (ctx.state === 'suspended') await ctx.resume();
+  state.running = !state.running;
+  e.target.textContent = state.running ? 'Extinguish Fire Engine' : 'Engage Fire Engine';
+  e.target.classList.toggle('active', state.running);
+  syncReadouts();
+  pushParamsToDSP();
+};
+
+// 5-Pad Isolated Audition Bar (auto-unlocks and resumes AudioContext on first click)
+document.querySelectorAll('.btn-audition').forEach(btn => {
+  btn.onclick = async () => {
+    await initAudio();
+    if (ctx.state === 'suspended') await ctx.resume();
+    const sound = btn.dataset.audition;
+    if (useWorklet && dspNode) {
+      dspNode.port.postMessage({ type: 'audition', sound });
+    } else if (localEngine) {
+      localEngine.triggerAudition(sound);
+    }
+    btn.classList.add('flash');
+    setTimeout(() => btn.classList.remove('flash'), 220);
+    spawnAuditionEmbers(sound);
+  };
+});
+
+/* ============================================================================
+ * 5. LIVE 60FPS VISUALIZERS (Thermal Ember Field + Real-Time FFT Spectrum)
+ * ============================================================================ */
+const fireCanvas = document.getElementById('fireCanvas');
+const fCtx = fireCanvas.getContext('2d');
+const specCanvas = document.getElementById('specCanvas');
+const sCtx = specCanvas.getContext('2d');
+
+function resizeCanvases() {
+  [fireCanvas, specCanvas].forEach(c => {
+    const rect = c.parentElement.getBoundingClientRect();
+    c.width = Math.max(300, Math.floor(rect.width * window.devicePixelRatio));
+    c.height = Math.max(150, Math.floor(rect.height * window.devicePixelRatio));
+  });
+}
+window.addEventListener('resize', resizeCanvases);
+resizeCanvases();
+
+const embers = [];
+function spawnEmber(color, vx, vy, size, life) {
+  if (embers.length > 240) return;
+  embers.push({
+    x: fireCanvas.width * (0.1 + Math.random() * 0.8),
+    y: fireCanvas.height * (0.78 + Math.random() * 0.2),
+    vx, vy, size, life, maxLife: life, color
+  });
+}
+
+function spawnAuditionEmbers(sound) {
+  const colors = {
+    oakPop: '#e88b3a',
+    tarFlare: '#e04a26',
+    flameGust: '#d96b38',
+    hempCanvas: '#ffda85',
+    timberCollapse: '#ff7043'
+  };
+  const col = colors[sound] || '#f0bc4d';
+  const count = sound === 'timberCollapse' ? 38 : 20;
+  for (let i = 0; i < count; i++) {
+    spawnEmber(
+      col,
+      (Math.random() - 0.5) * 4.8,
+      -2.2 - Math.random() * 5.2,
+      1.8 + Math.random() * 3.2,
+      40 + Math.random() * 35
+    );
+  }
+}
+
+let visTime = 0;
+function renderLoop() {
+  visTime += 0.016;
+
+  // Update HUD & Mixer LEDs
+  document.getElementById('hudGrains').textContent = `${state.activeGrains} / 48`;
+  document.getElementById('hudFlux').textContent = `${state.crackleFlux} /s`;
+
+  CHANNELS.forEach((ch, i) => {
+    const led = document.getElementById(`led${i}`);
+    const active = state.meters[i] > 0.05 && !state.muted[i];
+    led.className = 'led' + (active ? ' ' + ch.ledClass : '');
+  });
+
+  // --------------------------------------------------------------------------
+  // LEFT CANVAS: Dark Ember & Flame Thermal Particle Field
+  // --------------------------------------------------------------------------
+  const fw = fireCanvas.width, fh = fireCanvas.height;
+  fCtx.fillStyle = 'rgba(7, 10, 14, 0.26)';
+  fCtx.fillRect(0, 0, fw, fh);
+
+  const intensity = state.running ? (state.heat / 100) : 0.08;
+  const draftPush = (state.draft / 100) * 2.6;
+  const roarBoost = Math.min(0.6, state.meters[4] * 0.45);
+
+  const plumes = 7;
+  for (let p = 0; p < plumes; p++) {
+    const px = fw * (0.12 + (p / (plumes - 1)) * 0.76);
+    const sway = (Math.random() - 0.45 + draftPush * 0.35) * 18;
+    const h = fh * (0.2 + intensity * 0.55 + roarBoost) * (0.82 + Math.random() * 0.26);
+    const grad = fCtx.createRadialGradient(px + sway * 0.4, fh, 5, px + sway, fh - h * 0.6, h);
+    grad.addColorStop(0, `rgba(255, 224, 140, ${0.42 * intensity + roarBoost * 0.2})`);
+    grad.addColorStop(0.45, `rgba(228, 107, 41, ${0.32 * intensity + roarBoost * 0.15})`);
+    grad.addColorStop(1, 'rgba(170, 35, 10, 0)');
+    fCtx.fillStyle = grad;
+    fCtx.beginPath();
+    fCtx.ellipse(px + sway * 0.35, fh - h * 0.32, 32 + intensity * 44, h * 0.72, 0, 0, Math.PI * 2);
+    fCtx.fill();
+  }
+
+  // Spawn live ember particles from crackle & material activity
+  if (state.running) {
+    if (state.meters[0] > 0.06 && Math.random() < 0.7) {
+      spawnEmber('#e88b3a', draftPush + (Math.random() - 0.5) * 1.8, -1.6 - Math.random() * 2.8, 2.2, 52);
+    }
+    if (state.meters[1] > 0.06 && Math.random() < 0.55) {
+      spawnEmber('#e04a26', draftPush * 0.9 + (Math.random() - 0.5) * 1.5, -1.8 - Math.random() * 3.0, 2.8, 46);
+    }
+    if ((state.meters[2] > 0.05 || state.meters[3] > 0.05) && Math.random() < 0.7) {
+      spawnEmber('#ffda85', draftPush * 1.5 + (Math.random() - 0.5) * 2.4, -2.6 - Math.random() * 3.8, 1.7, 36);
+    }
+  }
+
+  for (let i = embers.length - 1; i >= 0; i--) {
+    const e = embers[i];
+    e.x += e.vx + (Math.random() - 0.5) * 1.2;
+    e.y += e.vy;
+    e.life--;
+    const alpha = Math.max(0, e.life / e.maxLife);
+    fCtx.fillStyle = e.color;
+    fCtx.globalAlpha = alpha;
+    fCtx.beginPath();
+    fCtx.arc(e.x, e.y, e.size * alpha + 0.5, 0, Math.PI * 2);
+    fCtx.fill();
+    if (e.life <= 0 || e.y < -10) embers.splice(i, 1);
+  }
+  fCtx.globalAlpha = 1;
+
+  // --------------------------------------------------------------------------
+  // RIGHT CANVAS: Real-Time FFT Spectrum Analyzer
+  // --------------------------------------------------------------------------
+  const sw = specCanvas.width, sh = specCanvas.height;
+  sCtx.fillStyle = '#070a0e';
+  sCtx.fillRect(0, 0, sw, sh);
+
+  if (analyser) {
+    analyser.getByteFrequencyData(freqData);
+    const bars = 64;
+    const bw = sw / bars;
+    for (let i = 0; i < bars; i++) {
+      const idx = Math.min(freqData.length - 1, Math.floor(Math.pow(i / bars, 1.85) * (freqData.length * 0.72)));
+      const v = freqData[idx] / 255;
+      const bh = v * (sh * 0.88);
+      const r = Math.round(215 + v * 40);
+      const g = Math.round(105 + v * 95);
+      const b = Math.round(40 + v * 50);
+      sCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${0.24 + v * 0.74})`;
+      sCtx.fillRect(i * bw + 1, sh - bh, Math.max(1, bw - 2), bh);
+    }
+  } else {
+    sCtx.fillStyle = '#5c7084';
+    sCtx.font = `${Math.round(13 * window.devicePixelRatio)}px sans-serif`;
+    sCtx.textAlign = 'center';
+    sCtx.fillText('Engage Fire Engine or tap any Audition Pad to start live DSP', sw / 2, sh / 2);
+  }
+
+  requestAnimationFrame(renderLoop);
+}
+
+// Initialize with "Gun Deck Fire" preset
+applyPreset(PRESETS[3]);
+requestAnimationFrame(renderLoop);
+</script>
+</body>
+</html>
